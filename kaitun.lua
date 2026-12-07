@@ -2421,7 +2421,10 @@ do
 				TextLabel3.Parent = ScrollingFrame
 				table.insert(consoleLabels, TextLabel3)
 
-				if not state.disconnect and not (not cfg.webhook.dashboard or cfg.webhook.key == "") then
+				if type(cfg.webhook.key) == "string" then
+					cfg.webhook.key = string.gsub(cfg.webhook.key, "[%c%s]+", "")
+				end
+				if not state.disconnect and cfg.webhook.dashboard and cfg.webhook.key and cfg.webhook.key ~= "" then
 					local insert = table.insert
 					local v77 = pendingLogs
 					local logEntry = {}
@@ -45175,7 +45178,10 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 	end
 
 	discord.SendDashboard = function()
-		if cfg.webhook.key == "" or state.disconnect then
+		if type(cfg.webhook.key) == "string" then
+			cfg.webhook.key = string.gsub(cfg.webhook.key, "[%c%s]+", "")
+		end
+		if not cfg.webhook.key or cfg.webhook.key == "" or state.disconnect then
 			return
 		end
 
