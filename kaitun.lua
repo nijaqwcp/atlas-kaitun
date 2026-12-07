@@ -58435,6 +58435,34 @@ do
 				end
 			end
 		elseif sprout then
+			local sproutSpeedBackup = nil
+			if not state.hopRareModeActive and cfg and type(cfg.vars) == "table" then
+				sproutSpeedBackup = {
+					tweenspeed = cfg.vars.tweenspeed,
+					smartwalkspeed2 = cfg.vars.smartwalkspeed2,
+					walkspeed = cfg.vars.walkspeed,
+				}
+				cfg.vars.tweenspeed = 14 -- 14 * 10 = 140 velocity
+				cfg.vars.smartwalkspeed2 = 140
+				cfg.vars.walkspeed = 140
+				local hum = getHumanoid()
+				if hum and hum.WalkSpeed < 140 then
+					hum.WalkSpeed = 140
+				end
+			end
+			local function restoreSproutSpeed()
+				if sproutSpeedBackup and not state.hopRareModeActive and cfg and type(cfg.vars) == "table" then
+					cfg.vars.tweenspeed = sproutSpeedBackup.tweenspeed
+					cfg.vars.smartwalkspeed2 = sproutSpeedBackup.smartwalkspeed2
+					cfg.vars.walkspeed = sproutSpeedBackup.walkspeed
+					local hum = getHumanoid()
+					if hum and sproutSpeedBackup.walkspeed and hum.WalkSpeed > sproutSpeedBackup.walkspeed then
+						hum.WalkSpeed = sproutSpeedBackup.walkspeed
+					end
+				end
+			end
+
+			local okSprout, errSprout = pcall(function()
 			local stats = discord.stats
 			stats["Total Sprouts"] = stats["Total Sprouts"] + 1
 			logger.log("Sprout: Found in", sproutField.Name, "(" .. sproutType .. ")")
@@ -58530,6 +58558,11 @@ do
 						end
 					end
 				end
+			end
+			end)
+			restoreSproutSpeed()
+			if not okSprout then
+				error(errSprout, 0)
 			end
 		end
 	end
