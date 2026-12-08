@@ -4536,7 +4536,7 @@ do
 								local textColor3 = nil
 
 								for _, child in ipairs(cell:GetChildren()) do
-									if not (child.Name ~= "LevelPart" or child.SurfaceGui.TextLabel.Text == "â˜¢ï¸") then
+									if not (child.Name ~= "LevelPart" or child.SurfaceGui.TextLabel.Text == "☢️") then
 										local textLabel = child.SurfaceGui.TextLabel
 										text2 = textLabel.Text
 										textColor3 = textLabel.TextColor3
@@ -4563,7 +4563,7 @@ do
 									TextLabel4.Name = "Gifted"
 									TextLabel4.BackgroundTransparency = 1
 									TextLabel4.Font = Enum.Font.GothamBold
-									TextLabel4.Text = "â˜…"
+									TextLabel4.Text = "★"
 									TextLabel4.TextColor3 = Color3.fromRGB(255, 229, 0)
 									TextLabel4.TextSize = 15
 									TextLabel4.TextStrokeTransparency = 0
@@ -6105,7 +6105,6 @@ end
 		config = ui.AddTab("Config", "rbxassetid://10734950309", true),
 		debug = ui.AddTab("Debug", "rbxassetid://10709782845", true),
 		progression = ui.AddTab("Progression", "rbxassetid://10709782845", true),
-		qol = ui.AddTab("QOL", "rbxassetid://10709782845", true),
 		rbcboosts = ui.AddTab("RBC Boosts", "rbxassetid://10709782845", true),
 		dev = ui.AddTab("Dev", "rbxassetid://10709782845", true),
 		uitab = ui.AddTab("UI", "rbxassetid://10734910927", true),
@@ -7146,7 +7145,7 @@ end
 				RunService.Heartbeat:Wait()
 				local text = child.Text
 
-				if not (not state.disconnect and cfg.webhook.enabled) or not cfg.webhook.stickers or cfg.webhook.url == "" or not string.find(text, "Sticker") or not (not string.find(text, "Sticker Sprout") and not string.find(text, "Sticker Stacker") and not string.find(text, "Ticket (from Hidden Sticker)") and not string.find(text, "Badge") and not string.find(text, "Oh!") and not string.find(text, "ðŸ–¨ï¸")) then
+				if not (not state.disconnect and cfg.webhook.enabled) or not cfg.webhook.stickers or cfg.webhook.url == "" or not string.find(text, "Sticker") or not (not string.find(text, "Sticker Sprout") and not string.find(text, "Sticker Stacker") and not string.find(text, "Ticket (from Hidden Sticker)") and not string.find(text, "Badge") and not string.find(text, "Oh!") and not string.find(text, "🖨️")) then
 					if not cfg.beesmas.gummybeacon or not string.find(text, "Sights set on") then
 						local now, now2, text2, ticketAmount, stats, secondDiceField, time, firstDiceField
 
@@ -64315,8 +64314,8 @@ do
 						if not (not string.find(child.Name, "Button") or not child.Visible) then
 							local text = child.Text1.Text
 							local beeLevel = tonumber(string.match(text, "%d+")) or 1
-							local isGifted = string.find(text, "â˜…", 1, true) ~= nil
-							local beeName = string.gsub(string.gsub(string.gsub(text, "â˜… ", ""), " %(Lvl %d+%)", ""), " Bee", "")
+							local isGifted = string.find(text, "★", 1, true) ~= nil
+							local beeName = string.gsub(string.gsub(string.gsub(text, "★ ", ""), " %(Lvl %d+%)", ""), " Bee", "")
 							local v138 = rbc[string.lower(cfg.rbc.preset) .. "bees"][beeName]
 							local hasBeequip = string.find(child.Text2.Text, "Beequip: None") == nil
 							local hasMutation = string.find(child.Text2.Text, "Mutation: None") == nil
@@ -67088,7 +67087,7 @@ end)
                 if type(step) ~= "table" then return false, "Invalid route step." end
                 if step.Kind == "Bees" then
                     local count = tonumber(step.Count)
-                    if not count or count ~= count or count < 1 or count > 50 then return false, "Bee targets must be 1â€“50." end
+                    if not count or count ~= count or count < 1 or count > 50 then return false, "Bee targets must be 1–50." end
                     table.insert(config.steps, {Kind = "Bees", Count = math.floor(count), Enabled = step.Enabled ~= false})
                 elseif step.Kind == "Gear" and type(step.Item) == "string" and self:Package(step.Item) then
                     table.insert(config.steps, {Kind = "Gear", Item = step.Item, Enabled = step.Enabled ~= false,
@@ -67194,7 +67193,7 @@ end)
             end
             local accepted, message = self:Import({enabled = true, steps = steps})
             if not accepted then return false, message end
-            self:Status("Detected " .. color .. " progression Â· " .. bees .. " bees Â· " .. #steps .. " remaining steps")
+            self:Status("Detected " .. color .. " progression · " .. bees .. " bees · " .. #steps .. " remaining steps")
             return true, "Detected " .. #steps .. " editable steps for your " .. string.lower(color) .. " hive. Tickets are off."
         end
         function builder:Route(progression)
@@ -67216,7 +67215,7 @@ end)
                         self.activeStep = index
                         if self.Render then task.defer(self.Render) end
                     end
-                    self:Status("Step " .. index .. " Â· " .. (step.Kind == "Bees" and ("Reach " .. tostring(step.Count) .. " bees") or tostring(step.Item)))
+                    self:Status("Step " .. index .. " · " .. (step.Kind == "Bees" and ("Reach " .. tostring(step.Count) .. " bees") or tostring(step.Item)))
                     if step.Kind == "Bees" then return {{Type = "Bees", Data = math.clamp(tonumber(step.Count) or 25, 1, 50)}} end
                     return {
                     {Type = "Bees", Data = bees},
@@ -67267,7 +67266,7 @@ end)
             local data = gameApi:Cache()
             if data.BlenderState then
                 self.farmField = nil
-                self:Status("Blender Â· " .. tostring(data.BlenderState.Recipe))
+                self:Status("Blender · " .. tostring(data.BlenderState.Recipe))
                 useBlender(data.BlenderState.Recipe, data.BlenderState.Count, tickets, label .. ":")
                 return
             end
@@ -67293,7 +67292,7 @@ end)
                 for _, field in ipairs(fruitFields[action.item]) do
                     if availableFields[field] then self.farmField = field; break end
                 end
-                self:Status(self.farmField and ("Farming " .. self.farmField .. " Â· need " .. action.count .. " " .. action.item)
+                self:Status(self.farmField and ("Farming " .. self.farmField .. " · need " .. action.count .. " " .. action.item)
                 or ("Unlock a field for " .. action.item))
             else
                 self.farmField = nil
@@ -68254,7 +68253,7 @@ end)
                 end
                 local token=table.remove(tokens,nearest)
                 attempts[token]=(attempts[token] or 0)+1
-                self:Status("Hidden items: "..reached.." reached, "..collected.." collected Â· tween speed 40")
+                self:Status("Hidden items: "..reached.." reached, "..collected.." collected · tween speed 40")
                 local destination=token.Position
                 local duration=math.max(0.05,(destination-root.Position).Magnitude/speed)
                 self.hiddenAlign.Position=destination
@@ -69083,19 +69082,19 @@ do
 			end
 			local drivesHr = math.floor((earnedDrives / math.max(1, n)) * 3600 * 10 + 0.5) / 10
 			local isVI = cfg.misc and cfg.misc.viLanguage
-			uptimeLabel.Text = (isVI and "Thá»i gian cháº¡y: " or "Uptime: ") .. formatTime(n)
-			serverUptimeLabel.Text = (isVI and "Server cháº¡y: " or "Server Uptime: ") .. formatTime(workspace.ServerTime.Value)
-			sessionHoneyLabel.Text = (isVI and "Máº­t phiÃªn nÃ y: " or "Session Honey: ") .. formatNumber(P)
-			honeyPerHourLabel.Text = (isVI and "Máº­t má»—i giá»: " or "Honey per Hour: ") .. formatNumber(H)
-			drivesPerHrLabel.Text = (isVI and "Drive/giá»: " or "Drives/hr: ") .. tostring(drivesHr)
-			digitalDrivesLabel.Text = (isVI and "Drive Ä‘Ã£ cho Digital: " or "Digital Drives: ") .. tostring(fedDrives)
+			uptimeLabel.Text = (isVI and "Thời gian chạy: " or "Uptime: ") .. formatTime(n)
+			serverUptimeLabel.Text = (isVI and "Server chạy: " or "Server Uptime: ") .. formatTime(workspace.ServerTime.Value)
+			sessionHoneyLabel.Text = (isVI and "Mật phiên này: " or "Session Honey: ") .. formatNumber(P)
+			honeyPerHourLabel.Text = (isVI and "Mật mỗi giờ: " or "Honey per Hour: ") .. formatNumber(H)
+			drivesPerHrLabel.Text = (isVI and "Drive/giờ: " or "Drives/hr: ") .. tostring(drivesHr)
+			digitalDrivesLabel.Text = (isVI and "Drive đã cho Digital: " or "Digital Drives: ") .. tostring(fedDrives)
 			if uiParts and uiParts.honeyPill then
 				uiParts.honeyPill.Text = formatNumber(H) .. "/hr"
 			end
 		end
 	end)
 
-	Home.AddSwitch("Giao diá»‡n Tiáº¿ng Viá»‡t (100%)", function(v)
+	Home.AddSwitch("Giao diện Tiếng Việt (100%)", function(v)
 		if kaitunStatus and kaitunStatus.applyUILanguage then
 			kaitunStatus.applyUILanguage(v, uptimeLabel)
 		end
@@ -71607,110 +71606,110 @@ end
 
 kaitunStatus.origUITexts = kaitunStatus.origUITexts or {}
 kaitunStatus.viDict = {
-	["Home"] = "Trang chá»§",
-	["Farming"] = "Farm Pháº¥n",
-	["Autofarm"] = "Tá»± Ä‘á»™ng Farm",
-	["Combat"] = "Chiáº¿n Ä‘áº¥u",
-	["Quests"] = "Nhiá»‡m vá»¥",
-	["Planters"] = "Cháº­u trá»“ng",
-	["Toys"] = "Äá»“ chÆ¡i",
-	["Progression"] = "Tiáº¿n trÃ¬nh",
-	["Puffshrooms"] = "Náº¥m Puff",
-	["Sprouts"] = "Máº§m Sprout",
+	["Home"] = "Trang chủ",
+	["Farming"] = "Farm Phấn",
+	["Autofarm"] = "Tự động Farm",
+	["Combat"] = "Chiến đấu",
+	["Quests"] = "Nhiệm vụ",
+	["Planters"] = "Chậu trồng",
+	["Toys"] = "Đồ chơi",
+	["Progression"] = "Tiến trình",
+	["Puffshrooms"] = "Nấm Puff",
+	["Sprouts"] = "Mầm Sprout",
 	["Robo Bear"] = "Robo Bear",
-	["Settings"] = "CÃ i Ä‘áº·t",
+	["Settings"] = "Cài đặt",
 	["Webhook"] = "Webhook",
-	["Misc"] = "KhÃ¡c",
-	["Stop Everything"] = "Dá»«ng táº¥t cáº£",
-	["Enable Autofarm"] = "Báº­t Tá»± Ä‘á»™ng Farm",
-	["Field"] = "BÃ£i hoa",
-	["Auto Sprinklers"] = "Tá»± Ä‘áº·t Sprinkler",
-	["Farm Petals"] = "Nháº·t CÃ¡nh hoa",
-	["Farm Bubbles"] = "Ná»• Bong bÃ³ng",
-	["Farm Coconuts"] = "Nháº·t Dá»«a",
-	["Farm Combo Coconuts"] = "Nháº·t Dá»«a Combo",
-	["Maximum Combo Amount"] = "Sá»‘ Combo tá»‘i Ä‘a",
-	["Change Field During Combo (Alt)"] = "Äá»•i bÃ£i khi Combo (Alt)",
-	["Farm Duped Tokens"] = "Nháº·t Token nhÃ¢n báº£n",
-	["Smiley Token Wait Duration (secs)"] = "Thá»i gian chá» Smiley (giÃ¢y)",
-	["High-Pollen Flower Priority"] = "Æ¯u tiÃªn cá»¥m hoa nhiá»u pháº¥n",
-	["Flower Scan Radius"] = "BÃ¡n kÃ­nh quÃ©t hoa",
-	["Drop Goo Under Smiley"] = "Ráº£i Goo dÆ°á»›i Smiley",
-	["Smiley Buff Wait"] = "Chá» Buff trÆ°á»›c Smiley",
-	["Farm Fires"] = "Cháº¡m Lá»­a",
-	["Farm Fireflies"] = "Báº¯t Äom Ä‘Ã³m",
-	["Farm Fuzz Bombs"] = "Nháº·t Fuzz Bomb",
-	["Farm Leaves"] = "Nháº·t LÃ¡",
-	["Farm Puffshrooms"] = "Farm Náº¥m Puff",
-	["High Level Priority"] = "Æ¯u tiÃªn Level cao",
-	["Maintain 100x Blessing"] = "Giá»¯ 100x Blessing",
-	["Minimum Level"] = "Level tá»‘i thiá»ƒu",
-	["Maximum Level"] = "Level tá»‘i Ä‘a",
-	["Minimum Time (seconds)"] = "Thá»i gian tá»‘i thiá»ƒu (giÃ¢y)",
-	["Minimum Rarity"] = "Äá»™ hiáº¿m tá»‘i thiá»ƒu",
-	["Allowed Fields"] = "BÃ£i cho phÃ©p",
-	["Priority Fields"] = "BÃ£i Æ°u tiÃªn",
-	["Chase to 15-Bee Zone"] = "Äuá»•i Náº¥m vá» khu 15 Ong",
-	["Chase Priority Field"] = "BÃ£i Æ°u tiÃªn khi Ä‘uá»•i",
-	["Chase Switch Timer (secs)"] = "Háº¹n giá» Ä‘á»•i bÃ£i (giÃ¢y)",
-	["Ignore Everything for Puff"] = "Bá» qua má»i thá»© Ä‘á»ƒ cÃ y Puff",
-	["Ignore Everything by Rarity"] = "Bá» qua theo Ä‘á»™ hiáº¿m",
-	["Highlight Rare Tokens"] = "LÃ m ná»•i báº­t Token hiáº¿m",
-	["Auto Progression"] = "Tá»± Ä‘á»™ng Tiáº¿n trÃ¬nh",
-	["Show Blender Messages"] = "Hiá»‡n thÃ´ng bÃ¡o Blender",
-	["Material Burst Mode"] = "Cháº¿ Ä‘á»™ Bá»©t tá»‘c NguyÃªn liá»‡u",
-	["Import Route"] = "Nháº­p Lá»™ trÃ¬nh",
-	["Export Route"] = "Xuáº¥t Lá»™ trÃ¬nh",
-	["Reset Route"] = "Äáº·t láº¡i Lá»™ trÃ¬nh",
-	["Auto RBC"] = "Tá»± Ä‘á»™ng RBC",
-	["Preset"] = "Cáº¥u hÃ¬nh mÃ u",
-	["Drives To Buy"] = "Drive cáº§n mua",
-	["Drives To Use"] = "Drive sáº½ dÃ¹ng",
-	["Use Drives On Rounds"] = "DÃ¹ng Drive á»Ÿ Round",
-	["Quit After Round"] = "ThoÃ¡t sau Round",
-	["Disable RBC After Round"] = "Táº¯t RBC sau Round",
-	["Maximum Round"] = "Round tá»‘i Ä‘a",
-	["Auto Buy Robo Pass"] = "Tá»± mua Robo Pass",
-	["Maintain 10x Precision"] = "Giá»¯ 10x Precision",
-	["Reroll Bees For Digital"] = "Reroll Ong láº¥y Digital",
-	["Kill Gold Cogmowers"] = "Diá»‡t Gold Cogmower",
-	["Track Mobs"] = "Theo dÃµi QuÃ¡i",
-	["Auto Use Materials"] = "Tá»± dÃ¹ng NguyÃªn liá»‡u",
-	["Retreat on Low HP"] = "RÃºt lui khi mÃ¡u tháº¥p",
-	["Avoid Mob Clusters"] = "TrÃ¡nh cá»¥m Ä‘Ã´ng quÃ¡i",
-	["Best Blue Field"] = "BÃ£i Xanh tá»‘t nháº¥t",
-	["Best Red Field"] = "BÃ£i Äá» tá»‘t nháº¥t",
-	["Best White Field"] = "BÃ£i Tráº¯ng tá»‘t nháº¥t",
-	["Goo Method"] = "CÃ¡ch ráº£i Goo",
-	["Auto Homepage"] = "Tá»± má»Ÿ Trang chá»§",
-	["Choose Highest Cog Quest"] = "Chá»n Quest nhiá»u Cog nháº¥t",
-	["Allow Convert For Cogs"] = "Cho phÃ©p Convert láº¥y Cog",
-	["Reroll If Hive Color Not Met"] = "Reroll náº¿u sai mÃ u Hive",
-	["Round Quest Priority (R20-21)"] = "Æ¯u tiÃªn Quest/BÃ£i theo Round (R20-21)",
-	["Optimize Round 25"] = "Tá»‘i Æ°u Round 25 háº±ng ngÃ y",
-	["I Have Fuzzy Alt"] = "TÃ´i cÃ³ acc phá»¥ Fuzzy",
-	["Buy Cog Upgrades"] = "Mua nÃ¢ng cáº¥p Cog",
-	["Auto Buy Upgrades"] = "Tá»± mua NÃ¢ng cáº¥p",
-	["Smart Cog Buy"] = "Mua nÃ¢ng cáº¥p Cog thÃ´ng minh",
+	["Misc"] = "Khác",
+	["Stop Everything"] = "Dừng tất cả",
+	["Enable Autofarm"] = "Bật Tự động Farm",
+	["Field"] = "Bãi hoa",
+	["Auto Sprinklers"] = "Tự đặt Sprinkler",
+	["Farm Petals"] = "Nhặt Cánh hoa",
+	["Farm Bubbles"] = "Nổ Bong bóng",
+	["Farm Coconuts"] = "Nhặt Dừa",
+	["Farm Combo Coconuts"] = "Nhặt Dừa Combo",
+	["Maximum Combo Amount"] = "Số Combo tối đa",
+	["Change Field During Combo (Alt)"] = "Đổi bãi khi Combo (Alt)",
+	["Farm Duped Tokens"] = "Nhặt Token nhân bản",
+	["Smiley Token Wait Duration (secs)"] = "Thời gian chờ Smiley (giây)",
+	["High-Pollen Flower Priority"] = "Ưu tiên cụm hoa nhiều phấn",
+	["Flower Scan Radius"] = "Bán kính quét hoa",
+	["Drop Goo Under Smiley"] = "Rải Goo dưới Smiley",
+	["Smiley Buff Wait"] = "Chờ Buff trước Smiley",
+	["Farm Fires"] = "Chạm Lửa",
+	["Farm Fireflies"] = "Bắt Đom đóm",
+	["Farm Fuzz Bombs"] = "Nhặt Fuzz Bomb",
+	["Farm Leaves"] = "Nhặt Lá",
+	["Farm Puffshrooms"] = "Farm Nấm Puff",
+	["High Level Priority"] = "Ưu tiên Level cao",
+	["Maintain 100x Blessing"] = "Giữ 100x Blessing",
+	["Minimum Level"] = "Level tối thiểu",
+	["Maximum Level"] = "Level tối đa",
+	["Minimum Time (seconds)"] = "Thời gian tối thiểu (giây)",
+	["Minimum Rarity"] = "Độ hiếm tối thiểu",
+	["Allowed Fields"] = "Bãi cho phép",
+	["Priority Fields"] = "Bãi ưu tiên",
+	["Chase to 15-Bee Zone"] = "Đuổi Nấm về khu 15 Ong",
+	["Chase Priority Field"] = "Bãi ưu tiên khi đuổi",
+	["Chase Switch Timer (secs)"] = "Hẹn giờ đổi bãi (giây)",
+	["Ignore Everything for Puff"] = "Bỏ qua mọi thứ để cày Puff",
+	["Ignore Everything by Rarity"] = "Bỏ qua theo độ hiếm",
+	["Highlight Rare Tokens"] = "Làm nổi bật Token hiếm",
+	["Auto Progression"] = "Tự động Tiến trình",
+	["Show Blender Messages"] = "Hiện thông báo Blender",
+	["Material Burst Mode"] = "Chế độ Bứt tốc Nguyên liệu",
+	["Import Route"] = "Nhập Lộ trình",
+	["Export Route"] = "Xuất Lộ trình",
+	["Reset Route"] = "Đặt lại Lộ trình",
+	["Auto RBC"] = "Tự động RBC",
+	["Preset"] = "Cấu hình màu",
+	["Drives To Buy"] = "Drive cần mua",
+	["Drives To Use"] = "Drive sẽ dùng",
+	["Use Drives On Rounds"] = "Dùng Drive ở Round",
+	["Quit After Round"] = "Thoát sau Round",
+	["Disable RBC After Round"] = "Tắt RBC sau Round",
+	["Maximum Round"] = "Round tối đa",
+	["Auto Buy Robo Pass"] = "Tự mua Robo Pass",
+	["Maintain 10x Precision"] = "Giữ 10x Precision",
+	["Reroll Bees For Digital"] = "Reroll Ong lấy Digital",
+	["Kill Gold Cogmowers"] = "Diệt Gold Cogmower",
+	["Track Mobs"] = "Theo dõi Quái",
+	["Auto Use Materials"] = "Tự dùng Nguyên liệu",
+	["Retreat on Low HP"] = "Rút lui khi máu thấp",
+	["Avoid Mob Clusters"] = "Tránh cụm đông quái",
+	["Best Blue Field"] = "Bãi Xanh tốt nhất",
+	["Best Red Field"] = "Bãi Đỏ tốt nhất",
+	["Best White Field"] = "Bãi Trắng tốt nhất",
+	["Goo Method"] = "Cách rải Goo",
+	["Auto Homepage"] = "Tự mở Trang chủ",
+	["Choose Highest Cog Quest"] = "Chọn Quest nhiều Cog nhất",
+	["Allow Convert For Cogs"] = "Cho phép Convert lấy Cog",
+	["Reroll If Hive Color Not Met"] = "Reroll nếu sai màu Hive",
+	["Round Quest Priority (R20-21)"] = "Ưu tiên Quest/Bãi theo Round (R20-21)",
+	["Optimize Round 25"] = "Tối ưu Round 25 hằng ngày",
+	["I Have Fuzzy Alt"] = "Tôi có acc phụ Fuzzy",
+	["Buy Cog Upgrades"] = "Mua nâng cấp Cog",
+	["Auto Buy Upgrades"] = "Tự mua Nâng cấp",
+	["Smart Cog Buy"] = "Mua nâng cấp Cog thông minh",
 	["Reroll After Buying"] = "Reroll sau khi mua",
 	["Bosses"] = "Boss",
-	["Monsters"] = "QuÃ¡i thÆ°á»ng",
-	["Hive"] = "Tá»• ong",
-	["Convert"] = "Äá»•i máº­t",
-	["Boosters"] = "MÃ¡y Boost",
-	["Dispensers"] = "MÃ¡y phÃ¡t quÃ ",
-	["Badges"] = "Huy hiá»‡u",
+	["Monsters"] = "Quái thường",
+	["Hive"] = "Tổ ong",
+	["Convert"] = "Đổi mật",
+	["Boosters"] = "Máy Boost",
+	["Dispensers"] = "Máy phát quà",
+	["Badges"] = "Huy hiệu",
 }
 kaitunStatus.viPrefixes = {
-	{ en = "Uptime: ", vi = "Thá»i gian cháº¡y: " },
-	{ en = "Server Uptime: ", vi = "Server cháº¡y: " },
-	{ en = "Session Honey: ", vi = "Máº­t phiÃªn nÃ y: " },
-	{ en = "Honey per Hour: ", vi = "Máº­t má»—i giá»: " },
-	{ en = "Drives/hr: ", vi = "Drive/giá»: " },
-	{ en = "Digital Drives: ", vi = "Drive Ä‘Ã£ cho Digital: " },
-	{ en = "Next item: ", vi = "Má»¥c tiáº¿p theo: " },
-	{ en = "Next hive slot: ", vi = "Ã” ong tiáº¿p theo: " },
-	{ en = "Status: ", vi = "Tráº¡ng thÃ¡i: " },
+	{ en = "Uptime: ", vi = "Thời gian chạy: " },
+	{ en = "Server Uptime: ", vi = "Server chạy: " },
+	{ en = "Session Honey: ", vi = "Mật phiên này: " },
+	{ en = "Honey per Hour: ", vi = "Mật mỗi giờ: " },
+	{ en = "Drives/hr: ", vi = "Drive/giờ: " },
+	{ en = "Digital Drives: ", vi = "Drive đã cho Digital: " },
+	{ en = "Next item: ", vi = "Mục tiếp theo: " },
+	{ en = "Next hive slot: ", vi = "Ô ong tiếp theo: " },
+	{ en = "Status: ", vi = "Trạng thái: " },
 }
 
 function kaitunStatus.translateLabelObject(obj, isVI)
@@ -72241,7 +72240,7 @@ function kaitunStatus.trackRareDropWebhook(stats)
 		if cur > prev then
 			local delta = cur - prev
 			local src = tostring(state.status or cfg.autofarm.field1 or "Unknown")
-			local msg = string.format("ðŸŽ Rare Drop: **+%d %s** (Total: %d)\nSource/Context: `%s`", delta, k, cur, src)
+			local msg = string.format("🎁 Rare Drop: **+%d %s** (Total: %d)\nSource/Context: `%s`", delta, k, cur, src)
 			logger.log("[Rare Drop]", string.format("+%d %s (%s)", delta, k, src))
 			if cfg.webhook and cfg.webhook.enabled and cfg.webhook.url ~= "" and discord and discord.Send then
 				pcall(discord.Send, "Atlas Kaitun Rare Drop", msg)
@@ -73873,11 +73872,11 @@ which bees and get all 3 targets if
 					task.wait(5)
 
 					while task.wait(1) do
-						commandoLabel.Text = "Commando Chick: " .. (mobCooldown(monsterSpawners["Commando Chick"], true) or "âœ…")
-						crabLabel.Text = "Coconut Crab: " .. (mobCooldown(monsterSpawners.CoconutCrab, true) or "âœ…")
-						tunnelBearLabel.Text = "Tunnel Bear: " .. (mobCooldown(monsterSpawners.TunnelBear, true) or "âœ…")
-						kingBeetleLabel.Text = "King Beetle: " .. (mobCooldown(monsterSpawners["King Beetle Cave"], true) or "âœ…")
-						snailLabel.Text = "Stump Snail: " .. (mobCooldown(monsterSpawners.StumpSnail, true) or "âœ…")
+						commandoLabel.Text = "Commando Chick: " .. (mobCooldown(monsterSpawners["Commando Chick"], true) or "✅")
+						crabLabel.Text = "Coconut Crab: " .. (mobCooldown(monsterSpawners.CoconutCrab, true) or "✅")
+						tunnelBearLabel.Text = "Tunnel Bear: " .. (mobCooldown(monsterSpawners.TunnelBear, true) or "✅")
+						kingBeetleLabel.Text = "King Beetle: " .. (mobCooldown(monsterSpawners["King Beetle Cave"], true) or "✅")
+						snailLabel.Text = "Stump Snail: " .. (mobCooldown(monsterSpawners.StumpSnail, true) or "✅")
 					end
 				end)
 
@@ -75390,7 +75389,7 @@ which bees and get all 3 targets if
 								originalUpdateAppearance(row)
 
 								if not (not row.Gui or not row.Gui.Parent or not row.File) then
-									row.Gui.TypeName.Text = row.File:GetTypeDef().DisplayName .. " [â­" .. math.round(row.File.Q * 5 * 100) / 100 .. "]"
+									row.Gui.TypeName.Text = row.File:GetTypeDef().DisplayName .. " [⭐" .. math.round(row.File.Q * 5 * 100) / 100 .. "]"
 								end
 							end))
 
@@ -76555,10 +76554,10 @@ do
                 local developer=controls.dev.AddFolder("Control Panel",true)
                 developer.AddButton("?",function() ui.Notify("Control Panel","This is for bug finding and fixing. Shows live decisions, targets, movement, blockers, resource usage and recent actions.") end,25)
                 state.dev.toggle=developer.AddSwitch("Show Control Panel",nil,"dev","showpanel",{Tooltip="This is for bug finding and fixing."})
-                developer.AddButton("Clear Decision History",function() state.dev.history={} end)
+                developer.AddButton("Clear Decision History",function() state.dev.history={} end, 165)
                 developer.AddButton("Copy Diagnostics",function()
                     if setclipboard and state.dev.text then setclipboard(state.dev.text.Text);ui.Notify("Dev","Copied the current diagnostic snapshot") end
-                end)
+                end, 165)
                 developer.AddLabel("Shows observed script state and decisions; no data is sent.")
                 local glitter = controls.rbcboosts.AddFolder("Off-Color Quest Glitter", true)
                 glitter.AddSwitch("Auto Glitter", nil, "rbc", "autoglitter", {Tooltip="Use Glitter in selected fields/rounds for off-color or struggling pollen/goo quests, using your selected trigger. Respects the shared 15-minute Glitter timer."})
@@ -77741,15 +77740,15 @@ Are you sure you want to enable it?]])
 
 					-- Bottom ambient glow / horizon strip
 					local glowMap = {
-						violet = { Color3.fromRGB(124, 58, 237), Color3.fromRGB(168, 85, 247), "â—† âœ¦" },
-						bubbles = { Color3.fromRGB(6, 182, 212), Color3.fromRGB(56, 189, 248), "â—‹ âˆ˜" },
-						slate = { Color3.fromRGB(16, 185, 129), Color3.fromRGB(45, 212, 191), "â–ª âœ¦" },
-						snow = { Color3.fromRGB(56, 189, 248), Color3.fromRGB(224, 242, 254), "â„ â… â†" },
-						christmas = { Color3.fromRGB(220, 38, 38), Color3.fromRGB(250, 204, 21), "â„ â˜… â…" },
-						aurora = { Color3.fromRGB(16, 185, 129), Color3.fromRGB(139, 92, 246), "âœ¦ âœ§ âœ¦" },
-						candycane = { Color3.fromRGB(244, 63, 94), Color3.fromRGB(255, 228, 230), "â„ âœ¦ â…" },
-						embers = { Color3.fromRGB(234, 88, 12), Color3.fromRGB(251, 191, 36), "ðŸ”¥ âœ¦ â€¢" },
-						gta6 = { Color3.fromRGB(236, 72, 153), Color3.fromRGB(249, 115, 22), "ðŸŒ´ â˜… âœ¦" },
+						violet = { Color3.fromRGB(124, 58, 237), Color3.fromRGB(168, 85, 247), "◆ ✦" },
+						bubbles = { Color3.fromRGB(6, 182, 212), Color3.fromRGB(56, 189, 248), "○ ∘" },
+						slate = { Color3.fromRGB(16, 185, 129), Color3.fromRGB(45, 212, 191), "▪ ✦" },
+						snow = { Color3.fromRGB(56, 189, 248), Color3.fromRGB(224, 242, 254), "❄ ❅ ❆" },
+						christmas = { Color3.fromRGB(220, 38, 38), Color3.fromRGB(250, 204, 21), "❄ ★ ❅" },
+						aurora = { Color3.fromRGB(16, 185, 129), Color3.fromRGB(139, 92, 246), "✦ ✧ ✦" },
+						candycane = { Color3.fromRGB(244, 63, 94), Color3.fromRGB(255, 228, 230), "❄ ✦ ❅" },
+						embers = { Color3.fromRGB(234, 88, 12), Color3.fromRGB(251, 191, 36), "🔥 ✦ •" },
+						gta6 = { Color3.fromRGB(236, 72, 153), Color3.fromRGB(249, 115, 22), "🌴 ★ ✦" },
 					}
 					local gm = glowMap[effectName]
 					if gm then
@@ -77789,17 +77788,17 @@ Are you sure you want to enable it?]])
 
 					threads:Add("themeEffect", function()
 						local glyphs = {
-							violet = { "â—†", "âœ¦", "â€¢" },
-							bubbles = { "â—‹", "âˆ˜", "âœ¦" },
-							slate = { "â–ª", "âœ¦", "â€¢" },
-							snow = { "â„", "â…", "â†", "â€¢" },
-							christmas = { "â„", "â˜…", "â…", "â€¢" },
-							aurora = { "âœ¦", "âœ§", "â€¢" },
-							candycane = { "â„", "âœ¦", "â€¢" },
-							embers = { "â€¢", "âœ¦", "â—†" },
-							gta6 = { "âœ¦", "â˜…", "ðŸŒ´", "â—†" },
+							violet = { "◆", "✦", "•" },
+							bubbles = { "○", "∘", "✦" },
+							slate = { "▪", "✦", "•" },
+							snow = { "❄", "❅", "❆", "•" },
+							christmas = { "❄", "★", "❅", "•" },
+							aurora = { "✦", "✧", "•" },
+							candycane = { "❄", "✦", "•" },
+							embers = { "•", "✦", "◆" },
+							gta6 = { "✦", "★", "🌴", "◆" },
 						}
-						local glyphList = glyphs[effectName] or { "âœ¦", "â€¢" }
+						local glyphList = glyphs[effectName] or { "✦", "•" }
 
 						-- Shimmering bar & breathing outer glow
 						task.spawn(function()
