@@ -176,6 +176,19 @@ local cfg = {
 		brainEconomyText = "Economy: Calculating...",
 		brainSSAText = "SSA Plan: Scanning...",
 	},
+dev={showpanel=false},
+progression={
+amuletprogression=false,amuletant=false,amuletmoon=false,amuletstar=false,
+ssa=false,prefercolor=false,color="Blue",keepblue=true,
+giftedcounts={},ungiftedcounts={},giftedtype="Frosty",ungiftedtype="Frosty",giftedcount=1,ungiftedcount=4,
+jellybudget=100,jellyreserve=100,selectedcell="",targettype="Frosty",targetstatus="Gifted",
+autolevel=false,level=10,catchup=true,levelcolor=false,prioritytypes={},prioritylevels={},celllevels={},prioritytype="Vicious",prioritylevel=12,
+treatbudget=10000,treatreserve=1000,cloud=false,cloudbudget=1,beans=false,beanbudget=1,vicious=false,
+giftedselection={},ungiftedselection={},priorityselection={},viciousmin=1,viciousmax=12,stopviciousafterbuy=true,
+buytreats=false,buyjelly=false,buyjellyamount=100,buyjellymax=false,
+targetbuild="Custom",autoplaybook=false,
+pbpurchase=true,pbquests=true,pbcombat=true,pbtoys=true,pbhive=true,
+},
 	vars = {
 		walkspeedenabled = false,
 		walkspeed = 45,
@@ -719,6 +732,63 @@ local cfg = {
 		smartCogBuy = false,
 		retreatLowHP = false,
 		avoidMobClusters = false,
+		usedrivesonrounds = "",
+		struggling = false,
+		driveruns = false,
+		fuzzyalt = false,
+		detectamulets = false,
+		detectbeequips = false,
+		round25opt = false,
+		trackstarsaws = false,
+		starsawcogturrets = true,
+		starsawcogmowers = true,
+		closeenemies = false,
+		closecogturrets = true,
+		closecogmowers = true,
+		combatdistance = 12,
+		improveddodging = true,
+		closeroundsonly = false,
+		trailhue = 190,
+		uihue = 215,
+		rainbowui = false,
+		rainbowspeed = 10,
+		uibrightness = 100,
+		uioutline = false,
+		outlinehue = 190,
+		outlinebrightness = 100,
+		outlineneon = true,
+		outlinethickness = 2,
+		betterrefreshflames = false,
+		lowhealthretreat = false,
+		retreathealth = 35,
+		avoidcrowds = false,
+		enemyclearance = 3,
+		smartlinks = false,
+		linkthreshold = 3,
+		dodgetoxin = true,
+		mechroundpriority = true,
+		prioritybees = {},
+		questpreferences = false,
+		roundquests = {},
+		shorthops = false,
+		petalmargin = 0,
+		smileydetour = 55,
+		stingerreserve = 0,
+		cloudreserve = 0,
+		cloudminround = 1,
+		cloudstalldelay = 30,
+		qolrares = false,
+		qolpuffalerts = false,
+		qolpuffhighlight = false,
+		autoglitter = false,
+		glittertrigger = "Either",
+		glitterstall = 30,
+		glitterhivecolor = "Blue",
+		glitterfields = false,
+		glitterrounds = false,
+		goodcogupgrades = false,
+		viewhitboxes = false,
+		viewmovementtrail = false,
 	},
 	sprouts = {
 		enabled = false,
@@ -4466,7 +4536,7 @@ do
 								local textColor3 = nil
 
 								for _, child in ipairs(cell:GetChildren()) do
-									if not (child.Name ~= "LevelPart" or child.SurfaceGui.TextLabel.Text == "☢️") then
+									if not (child.Name ~= "LevelPart" or child.SurfaceGui.TextLabel.Text == "â˜¢ï¸") then
 										local textLabel = child.SurfaceGui.TextLabel
 										text2 = textLabel.Text
 										textColor3 = textLabel.TextColor3
@@ -4493,7 +4563,7 @@ do
 									TextLabel4.Name = "Gifted"
 									TextLabel4.BackgroundTransparency = 1
 									TextLabel4.Font = Enum.Font.GothamBold
-									TextLabel4.Text = "★"
+									TextLabel4.Text = "â˜…"
 									TextLabel4.TextColor3 = Color3.fromRGB(255, 229, 0)
 									TextLabel4.TextSize = 15
 									TextLabel4.TextStrokeTransparency = 0
@@ -5944,6 +6014,85 @@ do
 		end)
 	end
 
+local configStore={ready=false,lastError=-math.huge}
+function configStore:Clone(value)
+    if type(value)~="table" then return value end
+    local result={};for key,item in pairs(value) do result[key]=self:Clone(item) end
+    return result
+end
+function configStore:Read(path)
+    for _,candidate in ipairs({path,path..".bak"}) do
+        local ok,result=pcall(function() return HttpService:JSONDecode(readfile(candidate)) end)
+        if ok and type(result)=="table" then
+            local valid=true
+            for key,value in pairs(result) do
+                if type(key)~="string" or (type(cfg[key])=="table" and type(value)~="table") then valid=false;break end
+            end
+            if valid then return result end
+        end
+    end
+    local memory=_G.AtlasByBlubConfig
+    if memory and memory.path==path then return self:Clone(memory.value) end
+    return nil
+end
+function configStore:Write(path,value)
+    local encoded=HttpService:JSONEncode(value)
+    _G.AtlasByBlubConfig={path=path,value=self:Clone(value)}
+    if not isfolder("atlas") then makefolder("atlas") end
+    writefile(path..".bak",encoded)
+    assert(readfile(path..".bak")==encoded,"Config backup verification failed")
+    writefile(path,encoded)
+    assert(readfile(path)==encoded,"Config write verification failed")
+    self.lastEncoded=encoded
+    return true
+end
+function configStore:OverlayCustom(target)
+    for group,keys in pairs(self.customKeys) do
+        if type(target[group])~="table" then target[group]={} end
+        for _,key in ipairs(keys) do
+            if cfg[group] and cfg[group][key]~=nil then target[group][key]=self:Clone(cfg[group][key]) end
+        end
+    end
+    return target
+end
+function configStore:Export(value)
+    local result=self:OverlayCustom(self:Clone(value))
+    result.webhook=type(result.webhook)=="table" and result.webhook or {}
+    for _,key in ipairs({"url","graphurl","key","disconnectid"}) do result.webhook[key]=nil end
+    return result
+end
+function configStore:Import(value)
+    assert(type(value)=="table","Config must be a JSON object")
+    for key,item in pairs(value) do
+        assert(type(key)=="string","Config must be a JSON object")
+        if type(cfg[key])=="table" then assert(type(item)=="table","Invalid config section: "..key) end
+    end
+    local result=self:Clone(cfg)
+    mergeTable(result,value)
+    self:OverlayCustom(result)
+    result.webhook=result.webhook or {}
+    for _,key in ipairs({"url","graphurl","key","disconnectid"}) do result.webhook[key]=cfg.webhook[key] end
+    return result
+end
+configStore.ready = true
+configStore.customKeys = {
+	progression = {"amuletprogression","amuletant","amuletmoon","amuletstar","ssa","prefercolor","color","keepblue","giftedcounts","ungiftedcounts","giftedselection","ungiftedselection","giftedtype","ungiftedtype","giftedcount","ungiftedcount","jellybudget","jellyreserve","selectedcell","targettype","targetstatus","autolevel","level","catchup","levelcolor","prioritytypes","priorityselection","prioritylevels","celllevels","prioritytype","prioritylevel","treatbudget","treatreserve","cloud","cloudbudget","beans","beanbudget","vicious","viciousmin","viciousmax","stopviciousafterbuy","buytreats","buyjelly","buyjellyamount","buyjellymax","targetbuild","autoplaybook","pbpurchase","pbquests","pbcombat","pbtoys","pbhive"},
+	rbc = {"usedrivesonrounds","struggling","driveruns","fuzzyalt","detectamulets","detectbeequips","round25opt","trackstarsaws","starsawcogturrets","starsawcogmowers","closeenemies","closecogturrets","closecogmowers","combatdistance","improveddodging","closeroundsonly","trailhue","uihue","rainbowui","rainbowspeed","uibrightness","uioutline","outlinehue","outlinebrightness","outlineneon","outlinethickness","betterrefreshflames","lowhealthretreat","retreathealth","avoidcrowds","enemyclearance","smartlinks","linkthreshold","dodgetoxin","mechroundpriority","prioritybees","questpreferences","roundquests","shorthops","petalmargin","smileydetour","stingerreserve","cloudreserve","cloudminround","cloudstalldelay","qolrares","qolpuffalerts","qolpuffhighlight","autoglitter","glittertrigger","glitterstall","glitterhivecolor","glitterfields","glitterrounds","goodcogupgrades","viewhitboxes","viewmovementtrail"},
+	dev = {"showpanel"}
+}
+local i18nCallbacks = {}
+ui.Tr = function(text)
+	if cfg.misc and cfg.misc.viLanguage and kaitunStatus and kaitunStatus.viDict and kaitunStatus.viDict[text] then
+		return kaitunStatus.viDict[text]
+	end
+	return text
+end
+ui.TrFmt = function(template, ...)
+	return string.format(ui.Tr(template), ...)
+end
+ui.OnLanguageChange = function(fn)
+	if type(fn) == "function" then table.insert(i18nCallbacks, fn) end
+end
 	controls = {
 		home = ui.AddTab("Home", "rbxassetid://10723415903", nil, true),
 		farming = ui.AddTab("Farming", "rbxassetid://10723407389", true),
@@ -5955,6 +6104,10 @@ do
 		webhook = ui.AddTab("Webhook", "rbxassetid://10723426722", true),
 		config = ui.AddTab("Config", "rbxassetid://10734950309", true),
 		debug = ui.AddTab("Debug", "rbxassetid://10709782845", true),
+		progression = ui.AddTab("Progression", "rbxassetid://10709782845", true),
+		qol = ui.AddTab("QOL", "rbxassetid://10709782845", true),
+		rbcboosts = ui.AddTab("RBC Boosts", "rbxassetid://10709782845", true),
+		dev = ui.AddTab("Dev", "rbxassetid://10709782845", true),
 		uitab = ui.AddTab("UI", "rbxassetid://10734910927", true),
 	}
 
@@ -6754,7 +6907,7 @@ do
 						P:Disconnect()
 					end
 				end
-			elseif n.Size.X == 10 and cfg.combat.killvicious then
+			elseif n.Size.X == 10 and (cfg.combat.killvicious or (state.hiveProgression and state.hiveProgression:ShouldHuntVicious())) then
 				tracked.avoid[n] = 8
 			end
 		elseif L == "AreaRing" and cfg.autofarm.farmmarks then
@@ -6993,7 +7146,7 @@ do
 				RunService.Heartbeat:Wait()
 				local text = child.Text
 
-				if not (not state.disconnect and cfg.webhook.enabled) or not cfg.webhook.stickers or cfg.webhook.url == "" or not string.find(text, "Sticker") or not (not string.find(text, "Sticker Sprout") and not string.find(text, "Sticker Stacker") and not string.find(text, "Ticket (from Hidden Sticker)") and not string.find(text, "Badge") and not string.find(text, "Oh!") and not string.find(text, "🖨️")) then
+				if not (not state.disconnect and cfg.webhook.enabled) or not cfg.webhook.stickers or cfg.webhook.url == "" or not string.find(text, "Sticker") or not (not string.find(text, "Sticker Sprout") and not string.find(text, "Sticker Stacker") and not string.find(text, "Ticket (from Hidden Sticker)") and not string.find(text, "Badge") and not string.find(text, "Oh!") and not string.find(text, "ðŸ–¨ï¸")) then
 					if not cfg.beesmas.gummybeacon or not string.find(text, "Sights set on") then
 						local now, now2, text2, ticketAmount, stats, secondDiceField, time, firstDiceField
 
@@ -42734,6 +42887,10 @@ do
 		},
 		list = {},
 		LocalFX = function(owner, effectName, effectData)
+			if effectName == "MechsquitoShot" and state.rbcCombat then state.rbcCombat:TrackToxin(effectData) end
+			if effectName == "StarSaw" and (cfg.rbc.trackstarsaws or cfg.rbc.viewhitboxes) then
+				return true
+			end
 			if effectName ~= "LocalTargetPracticeBeam" or effectData.Action ~= "Make" or effectData.Player ~= localPlayer then
 				if effectName ~= "LocalTargetPracticeBeam" or effectData.Action ~= "Touch" then
 					if not ((effectName ~= "LocalTargetPracticeBeam" or effectData.Action ~= "TurnPurple") and (effectName ~= "PrecisionPopUp" or effectData.Player ~= localPlayer) or cfg.antilag.precise) then
@@ -43591,6 +43748,7 @@ do
 		end
 
 		handleAmuletPopup = function(blockingGui)
+			if state.amuletProgression and state.amuletProgression:TryAccept() then return end
 			local rewardsPopUp = localPlayer.PlayerGui.ScreenGui.RewardsPopUp
 			local amuletFrame = rewardsPopUp:FindFirstChild("AmuletFrame")
 			if not amuletFrame or not amuletFrame:FindFirstChild("Title") then return end
@@ -52971,21 +53129,1336 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 			return collectObject(targetObject)
 		end
 
+        do
+            local combat = { sawParts = {}, samples = {}, mobSamples = {}, boxes = {}, lastScan = -math.huge }
+            state.rbcCombat = combat
+            do
+                local qolIcons = {
+                Sticker = "Sticker",
+                ["Gold Egg"] = "1471849394",
+                ["Diamond Egg"] = "1471850677",
+                ["Mythic Egg"] = "4520739302",
+                ["Gifted Gold Egg"] = "1987255318",
+                ["Gifted Diamond Egg"] = "1987257040",
+                ["Gifted Mythic Egg"] = "6134473023",
+                ["Star Egg"] = "2007771339",
+                ["Gingerbread Bear"] = "6077173317",
+                ["Tropical Drink"] = "3835877932",
+                ["Marshmallow Bee"] = "3027672238",
+                ["Super Smoothie"] = "5144657109",
+                ["Purple Potion"] = "4935580111",
+                ["Loaded Dice"] = "8055428094",
+                ["Caustic Wax"] = "8277781666",
+                ["Swirled Wax"] = "8277783113",
+                Turpentine = "8310376128",
+                Neonberry = "4483267595",
+                ["Cloud Vial"] = "3030569073",
+                ["Blue Extract"] = "2495936060",
+                ["Red Extract"] = "2495935291",
+                ["Star Treat"] = "2028603146",
+                ["Star Jelly"] = "2319943273",
+                ["Magic Bean"] = "2529092020",
+                Enzymes = "2584584968",
+                Glitter = "2542899798",
+                Glue = "2504978518",
+                Oil = "2545746569",
+                }
+                combat.rareIcons={}
+                for name,id in pairs(qolIcons) do combat.rareIcons[id]=name end
+            end
+            function combat:EnsureFX()
+                if self.fxReady then return end
+                self.fxReady = true
+                local ok, err = pcall(function()
+                    assert(hookfunction and newcclosure and isfunctionhooked, "effect tracking is unavailable in this executor")
+                    local original = require(ReplicatedStorage.LocalFX).ClientRun
+                    if not isfunctionhooked(original) then
+                        local previous
+                        previous = hookfunction(original, newcclosure(function(effectName, effectData, ...)
+                            if not effectName or not effectData or not tracked or tokenFilter:LocalFX(effectName, effectData) then
+                                return previous(effectName, effectData, ...)
+                            end
+                        end))
+                        tokenFilter.list[original] = true
+                    end
+                end)
+                if not ok then
+                    ui.Notify("RBC Combat Tracking", "Projectile tracking unavailable; using visible enemy geometry.\n" .. tostring(err))
+                end
+            end
+            function combat:FaceRefresh(flame)
+                local humanoid=getHumanoid()
+                if not flame then
+                    if self.refreshRotate~=nil then humanoid.AutoRotate=self.refreshRotate;self.refreshRotate=nil end
+                    return false
+                end
+                local root=getRootPart();local point=Vector3.new(flame.Position.X,root.Position.Y,flame.Position.Z)
+                if self:Flat(point-root.Position).Magnitude<0.2 then return false end
+                if self.refreshRotate==nil then self.refreshRotate=humanoid.AutoRotate end
+                humanoid.AutoRotate=false
+                if state.gyro then state.gyro.MaxTorque=Vector3.new(0,0,0) end
+                root.CFrame=CFrame.lookAt(root.Position,point)
+                return true
+            end
+            function combat:AutoGlitter(round, tasks)
+                if type(tasks)~="table" then return false end
+                if not cfg.rbc.autoglitter or not cfg.rbc.enabled or not gameGui.RBChallenge.Visible or gameGui.RBChallenge.Position.X.Scale>0.9 then return false end
+                local field=getFieldAt(getRootPart().Position)
+                if not field or not cfg.rbc.glitterfields or not cfg.rbc.glitterfields[field.Name]
+                or not cfg.rbc.glitterrounds or not cfg.rbc.glitterrounds["Round "..tostring(round)] then return false end
+                local mismatch=false
+                for _,quest in ipairs(tasks or {}) do
+                    local color=quest.Pollen
+                    if not color and quest.Field==field.Name then
+                        local group=field:FindFirstChild("ColorGroup")
+                        color=group and group.Value or "White"
+                    end
+                    if color and color~=(cfg.rbc.glitterhivecolor or cfg.rbc.preset)
+                    and (not quest.Field or quest.Field==field.Name) and not string.find(quest.Text.Text,"Complete",1,true) then mismatch=true;break end
+                end
+                local nowClock=os.clock()
+                self.glitterProgress=self.glitterProgress or setmetatable({}, {__mode="k"})
+                local progress={}
+                for _,quest in ipairs(tasks or {}) do
+                    if (not quest.Field or quest.Field==field.Name) and not string.find(quest.Text.Text,"Complete",1,true) then table.insert(progress,quest.Text.Text) end
+                end
+                table.sort(progress)
+                local signature=table.concat(progress,"|")
+                local record=self.glitterProgress[tasks]
+                if not record or record.round~=round or record.field~=field.Name then
+                    record={round=round,field=field.Name,started=nowClock,changed=nowClock,signature=signature};self.glitterProgress[tasks]=record
+                elseif record.signature~=signature then record.signature=signature;record.changed=nowClock end
+                local struggling=#progress>0 and nowClock-record.started>=45 and nowClock-record.changed>=(cfg.rbc.glitterstall or 30)
+                local trigger=cfg.rbc.glittertrigger or "Either"
+                local shouldUse=(trigger=="Off-color quests" or trigger=="Either") and mismatch
+                or (trigger=="When struggling" or trigger=="Either") and struggling
+                if not shouldUse then return false end
+                local now=os.time();local previous=cache.Materials.glitter
+                if previous and now-previous.time<905 then return false end
+                if self.glitterAttempt and os.clock()-self.glitterAttempt<15 then return false end
+                self.glitterAttempt=os.clock()
+                if inventory:Use("Glitter") then
+                    cache.Materials.glitter={field=field.Name,time=now};saveConfig(true)
+                    self:SetIntent("Glitter for off-color RBC quest",nil)
+                    return true
+                end
+                return false
+            end
+            function combat:UpdateQOL()
+                self.qolSeen=self.qolSeen or setmetatable({}, {__mode="k"})
+                self.qolMarks=self.qolMarks or {}
+                local wanted={}
+                if cfg.rbc.qolrares then
+                    for token in pairs(tracked.tokens or {}) do
+                        local virtual=type(token)=="table"
+                        local decal=not virtual and token.Parent and token:FindFirstChild("FrontDecal")
+                        local icon=virtual and token.Icon or decal and decal.Texture
+                        local name=icon and self.rareIcons and self.rareIcons[string.match(tostring(icon),"%d+")]
+                        if name and inventory.hourly.rares[name] then wanted[token]={point=token.Position,name=name,color=Color3.fromRGB(255,215,70)} end
+                    end
+                end
+                local happenings=workspace:FindFirstChild("Happenings")
+                local puffs=happenings and happenings:FindFirstChild("Puffshrooms")
+                if cfg.rbc.qolpuffalerts or cfg.rbc.qolpuffhighlight then
+                    for _,puff in ipairs(puffs and puffs:GetChildren() or {}) do
+                        local top=puff:FindFirstChild("Puffball Top");local stem=puff:FindFirstChild("Puffball Stem")
+                        local attachment=top and top:FindFirstChild("Attachment");local gui=attachment and attachment:FindFirstChild("Gui")
+                        local row=gui and gui:FindFirstChild("NameRow");local label=row and row:FindFirstChild("TextLabel")
+                        local rarity=label and string.match(label.Text,"(%a*)%s+Puffshroom")
+                        if stem and (rarity=="Legendary" or rarity=="Mythic") then
+                            local field=getFieldAt(stem.Position);local name=rarity.." Puffshroom - "..(field and field.Name or "unknown field")
+                            if cfg.rbc.qolpuffalerts and not self.qolSeen[puff] then self.qolSeen[puff]=true;ui.Notify("Rare Puffshroom",name) end
+                            if cfg.rbc.qolpuffhighlight then wanted[puff]={point=stem.Position,part=stem,name=name,color=Color3.fromRGB(230,95,255)} end
+                        end
+                    end
+                end
+                for key,entry in pairs(self.qolMarks) do
+                    if not wanted[key] then entry.folder:Destroy();self.qolMarks[key]=nil end
+                end
+                local count=0;for _ in pairs(self.qolMarks) do count+=1 end
+                for key,data in pairs(wanted) do
+                    local entry=self.qolMarks[key]
+                    if not entry and count<26 then
+                        local folder=Instance.new("Folder");folder.Name="AtlasQOLMarker";folder.Parent=workspace
+                        local part=data.part or (typeof(key)=="Instance" and key:IsA("BasePart") and key)
+                        local anchor
+                        if not part then
+                            anchor=Instance.new("Part");anchor.Name="AtlasRareAnchor";anchor.Size=Vector3.new(2,2,2)
+                            anchor.Anchored=true;anchor.Transparency=1;anchor.CanCollide=false;anchor.CanTouch=false;anchor.CanQuery=false;anchor.Parent=folder;part=anchor
+                        end
+                        local box=Instance.new("BoxHandleAdornment");box.Adornee=part;box.Size=Vector3.new(3,3,3);box.AlwaysOnTop=true;box.ZIndex=8;box.Transparency=0.5;box.Color3=data.color;box.Parent=folder
+                        local billboard=Instance.new("BillboardGui");billboard.Adornee=part;billboard.Size=UDim2.new(0,260,0,30);billboard.StudsOffset=Vector3.new(0,5,0);billboard.AlwaysOnTop=true;billboard.Parent=folder
+                        local text=Instance.new("TextLabel");text.BackgroundTransparency=1;text.Size=UDim2.fromScale(1,1);text.TextSize=14;text.TextColor3=data.color;text.TextStrokeTransparency=0;text.Text=data.name;text.Parent=billboard
+                        entry={folder=folder,anchor=anchor};self.qolMarks[key]=entry;count+=1
+                    end
+                    if entry and entry.anchor then entry.anchor.Position=data.point end
+                end
+            end
+            function combat:ReserveAllows(item, reserve)
+                reserve = math.max(0, tonumber(reserve) or 0)
+                if reserve == 0 then return true end
+                local ok, items = pcall(function() return inventory:Fetch() end)
+                return ok and type(items)=="table" and (tonumber(items[item]) or 0)>reserve
+            end
+            function combat:CrowdCost(point, mobs)
+                if not cfg.rbc.avoidcrowds then return 0 end
+                local cost=0
+                for _, mob in ipairs(mobs) do
+                    cost += math.max(0, 25-self:Flat(point-mob.position).Magnitude)*2
+                end
+                return cost
+            end
+            function combat:Retreat(options)
+                if not options.rbc or not cfg.rbc.lowhealthretreat then
+                    self.retreatPlan = nil
+                    return false
+                end
+                local humanoid = getHumanoid()
+                local rootPart = getRootPart()
+                if not humanoid or not rootPart or humanoid.Health <= 0 or not humanoid.MaxHealth or humanoid.MaxHealth <= 0
+                    or humanoid.Health / humanoid.MaxHealth * 100 > (cfg.rbc.retreathealth or 35) then
+                    self.retreatPlan = nil
+                    return false
+                end
+                local root = rootPart.Position
+                if getFieldAt(root) ~= currentField then self.retreatPlan = nil; return false end
+                local now = os.clock()
+                local plan = self.retreatPlan
+                if plan and plan.field == currentField and now < plan.checkAt then
+                    local inRange = not options.range or not options.origin or not plan.goal
+                    or self:Flat(plan.goal - options.origin).Magnitude <= options.range
+                    return inRange and plan.goal ~= nil and self:Flat(plan.goal - root).Magnitude > 2
+                end
+                plan = {field = currentField, checkAt = now + 0.2}
+                self.retreatPlan = plan
+                local mobs = self:Mobs(currentField, root)
+                if #mobs == 0 then return false end
+                local function clearance(point)
+                    local minimum = math.huge
+                    for _, mob in ipairs(mobs) do
+                        minimum = math.min(minimum, self:Flat(point - mob.position).Magnitude - mob.radius)
+                    end
+                    return minimum
+                end
+                local best, score = nil, clearance(root)
+                for i = 0, 15 do
+                    local angle = i * math.pi / 8
+                    local point = root + Vector3.new(math.cos(angle) * 10, 0, math.sin(angle) * 10)
+                    local distance = clearance(point)
+                    if distance > score + 0.25 and self:Safe(point, root, currentField, mobs, nil, options) then
+                        best, score = point, distance
+                    end
+                end
+                if not best then return false end
+                plan.goal = best
+                self.driving, self.lastUpdate, self.planned = nil, nil, nil
+                self.motionUntil = now + 0.2
+                nextMoveTime = nil
+                self:SetIntent("Low-health retreat", best, options)
+                humanoid:MoveTo(best)
+                return true
+            end
+            function combat:FieldTokenCount(field)
+                local count=0
+                if not field then return count end
+                for token in pairs(tracked.tokens or {}) do
+                    if (type(token)=="table" or token.Parent) and token.Position and getFieldAt(token.Position)==field then
+                        local cached=type(token)=="table"
+                        local visible=cached or token.Transparency<0.95
+                        local decal=not cached and token:FindFirstChild("FrontDecal")
+                        local icon=cached and token.Icon or decal and decal.Texture
+                        if visible and not tracked.tokenlink[token] and not (icon and string.find(icon,"1629547638",1,true)) then count+=1 end
+                    end
+                end
+                return count
+            end
+            function combat:LinkAllowed(link)
+                if not cfg.rbc.smartlinks then return true end
+                if not link or not (type(link)=="table" or link.Parent) or not link.Position then return false end
+                local field=getFieldAt(link.Position)
+                return field~=nil and self:FieldTokenCount(field)>=math.clamp(tonumber(cfg.rbc.linkthreshold) or 3,1,100)
+            end
+            function combat:SmartLink(options)
+                if not cfg.rbc.smartlinks then return nil end
+                local root=getRootPart().Position
+                local count=self:FieldTokenCount(currentField)
+                if count<math.clamp(tonumber(cfg.rbc.linkthreshold) or 3,1,100) then return nil end
+                local mobs=options.rbc and self:Mobs(currentField,root) or {}
+                local best,bestDistance
+                for link in pairs(tracked.tokenlink or {}) do
+                    local point=(type(link)=="table" or link.Parent) and link.Position
+                    if point and getFieldAt(point)==currentField then
+                        local distance=self:Flat(point-root).Magnitude
+                        if distance<=25 and (not bestDistance or distance<bestDistance) and self:Safe(point,root,currentField,mobs,nil,options) then best,bestDistance=link,distance end
+                    end
+                end
+                return best
+            end
+            function combat:ShortHop(options, target)
+                if not cfg.rbc.shorthops or not target then return target end
+                local root=getRootPart().Position
+                local delta=self:Flat(target-root)
+                if delta.Magnitude<=14 then return target end
+                local point=root+delta.Unit*14
+                local mobs=options.rbc and self:Mobs(currentField,root) or {}
+                if self:Safe(point,root,currentField,mobs,nil,options) then return point end
+                return target
+            end
+            function combat:PetalTarget(options)
+                if not (cfg.autofarm.farmblooms or cfg.autofarm.farmpetals or options.petals) then return nil end
+                local now, root = os.clock(), getRootPart().Position
+                local best, score
+                for petal in pairs(tracked.petals) do
+                    local point = petal.Position
+                    local alive = type(petal) == "table" or petal.Parent
+                    local expires = type(petal) == "table" and petal.ExpiresAt
+                    if alive and point and getFieldAt(point) == currentField and (not expires or expires > now) then
+                        local travel = self:Flat(point-root).Magnitude / math.max(1, getHumanoid().WalkSpeed)
+                        if (not expires or travel + (cfg.rbc.petalmargin or 0) < expires-now) and (not options.avoid or not isPathClear(point, options.avoid))
+                            and (not options.range or not options.origin or self:Flat(point-options.origin).Magnitude <= options.range) then
+                            local urgency = expires and expires-now-travel or travel+10
+                            if not score or urgency < score then best, score = petal, urgency end
+                        end
+                    end
+                end
+                return best
+            end
+            function combat:RememberBloom(model)
+                local stem = model:FindFirstChild("Stem")
+                local point = stem and stem.Position or self.bloomOrigins and self.bloomOrigins[model]
+                if not point then return end
+                self.bloomCenters = self.bloomCenters or {}
+                table.insert(self.bloomCenters, {point = point, time = os.clock(), field = getFieldAt(point)})
+                if #self.bloomCenters > 16 then table.remove(self.bloomCenters, 1) end
+            end
+            function combat:PetalRing(seed, points, root)
+                local best, bestCount, bestError
+                local function consider(center, radius)
+                    if radius < 6 or radius > 28 or getFieldAt(center) ~= currentField then return end
+                    local count, error = 0, 0
+                    for _, point in ipairs(points) do
+                        local residual = math.abs(self:Flat(point - center).Magnitude - radius)
+                        if residual <= 2 then count += 1; error += residual end
+                    end
+                    if count >= 3 and (not bestCount or count > bestCount or count == bestCount and error < bestError) then
+                        best, bestCount, bestError = {center = center, radius = radius}, count, error
+                    end
+                end
+                for i = 2, math.min(#points, 10) do
+                    for j = i + 1, math.min(#points, 10) do
+                        local a, b, c = points[1], points[i], points[j]
+                        local bx, bz, cx, cz = b.X - a.X, b.Z - a.Z, c.X - a.X, c.Z - a.Z
+                        local determinant = 2 * (bx * cz - bz * cx)
+                        if math.abs(determinant) > 4 then
+                            local bs, cs = bx * bx + bz * bz, cx * cx + cz * cz
+                            local x = (bs * cz - cs * bz) / determinant
+                            local z = (bx * cs - cx * bs) / determinant
+                            consider(Vector3.new(a.X + x, root.Y, a.Z + z), math.sqrt(x * x + z * z))
+                        end
+                    end
+                end
+                if best then return best end
+                for i = #(self.bloomCenters or {}), 1, -1 do
+                    local bloom = self.bloomCenters[i]
+                    if os.clock() - bloom.time > 6 then
+                        table.remove(self.bloomCenters, i)
+                    elseif bloom.field == currentField then
+                        local center = Vector3.new(bloom.point.X, root.Y, bloom.point.Z)
+                        local radius = self:Flat(seed - center).Magnitude
+                        if radius >= 6 and radius <= 28 then return {center = center, radius = radius} end
+                    end
+                end
+            end
+            function combat:CollectPetal(options)
+                if not (cfg.autofarm.farmblooms or cfg.autofarm.farmpetals or options.petals) then
+                    self.petalSweep = nil
+                    return false
+                end
+                local rootPart, humanoid = getRootPart(), getHumanoid()
+                if not rootPart or not humanoid or humanoid.Health <= 0 then self.petalSweep = nil; return false end
+                local root, now = rootPart.Position, os.clock()
+                if getFieldAt(root) ~= currentField then self.petalSweep = nil; return false end
+                if now >= (self.bloomObserveAt or 0) then
+                    self.bloomObserveAt = now + 0.2
+                    self.bloomOrigins = self.bloomOrigins or setmetatable({}, {__mode = "k"})
+                    for model in pairs(tracked.blooms or {}) do
+                        local stem = model.Parent and model:FindFirstChild("Stem")
+                        if stem then self.bloomOrigins[model] = stem.Position end
+                    end
+                end
+                local session = self.petalSweep
+                if session and (session.field ~= currentField or now - session.started > 10) then session = nil; self.petalSweep = nil end
+                local seed = not session and self:PetalTarget(options) or nil
+                if not session and not seed then return false end
+                local origin = session and session.center or seed.Position
+                local points = {}
+                local active = false
+                for petal in pairs(tracked.petals) do
+                    local point = (type(petal) == "table" or petal.Parent) and petal.Position
+                    local expires = type(petal) == "table" and petal.ExpiresAt
+                    if point and (not expires or expires > now) and getFieldAt(point) == currentField then
+                        local distance = self:Flat(point - origin).Magnitude
+                        if session and math.abs(distance - session.radius) <= 3 then active = true end
+                        if not session and distance <= 40 then
+                            local duplicate = false
+                            for _, known in ipairs(points) do
+                                if self:Flat(point - known).Magnitude < 1 then duplicate = true; break end
+                            end
+                            if not duplicate and #points < 32 then table.insert(points, point) end
+                        end
+                    end
+                end
+                if not session then
+                    local seedPoint = seed.Position
+                    for i, point in ipairs(points) do
+                        if self:Flat(point - seedPoint).Magnitude < 1 then table.remove(points, i); break end
+                    end
+                    table.insert(points, 1, seedPoint)
+                    local ring = self:PetalRing(seedPoint, points, root)
+                    if ring then
+                        local delta = self:Flat(root - ring.center)
+                        local angle = delta.Magnitude > 1 and math.atan2(delta.Z, delta.X)
+                        or math.atan2(seedPoint.Z - ring.center.Z, seedPoint.X - ring.center.X)
+                        local tangent = Vector3.new(-math.sin(angle), 0, math.cos(angle))
+                        local direction = self:Flat(humanoid.MoveDirection):Dot(tangent) < -0.1 and -1 or 1
+                        session = {center = ring.center, radius = ring.radius, field = currentField, started = now,
+                        lastPetal = now, angle = angle, direction = direction}
+                        self.petalSweep = session
+                        active = true
+                    else
+                        local delta = self:Flat(seedPoint - root)
+                        if delta.Magnitude < 0.5 then return false end
+                        local goal = Vector3.new(seedPoint.X, root.Y, seedPoint.Z) + delta.Unit * 5
+                        local mobs = options.rbc and self:Mobs(currentField, root) or {}
+                        if not self:Safe(goal, root, currentField, mobs, nil, options) then return false end
+                        self.motionUntil = now + 0.15
+                        self:SetIntent("Sweeping bloom petals", goal, options)
+                        humanoid:MoveTo(goal)
+                        return true
+                    end
+                end
+                if active then session.lastPetal = now end
+                if now - session.lastPetal > 0.35 then self.petalSweep = nil; return false end
+                local delta = self:Flat(root - session.center)
+                if delta.Magnitude > session.radius * 0.4 then session.angle = math.atan2(delta.Z, delta.X) end
+                local ahead = math.clamp(humanoid.WalkSpeed * 0.18, 6, 14)
+                local radial = Vector3.new(math.cos(session.angle), 0, math.sin(session.angle))
+                local tangent = Vector3.new(-radial.Z, 0, radial.X) * session.direction
+                local goal = Vector3.new(session.center.X, root.Y, session.center.Z)
+                + radial * session.radius + tangent * ahead
+                local mobs = options.rbc and self:Mobs(currentField, root) or {}
+                if not self:Safe(goal, root, currentField, mobs, nil, options) then return false end
+                self.motionUntil = now + 0.15
+                nextMoveTime = nil
+                self:SetIntent("Sweeping bloom petal ring", goal, options)
+                humanoid:MoveTo(goal)
+                return true
+            end
+            function combat:SetIntent(label, point, options)
+                if state.dev then state.dev:Record("Intent",label) end
+                self.intent, self.intentTime = label, os.clock()
+                if point and (not self.intentPoint or self:Flat(point-self.intentPoint).Magnitude > 2) then
+                    self.planned = nil
+                    self.intentPoint = point
+                end
+                if point and options and cfg.rbc.viewmovementtrail then self:FillRoute(options, point) end
+            end
+            function combat:FillRoute(options, first)
+                if self.routeField ~= currentField then self.planned = nil; self.routeField = currentField end
+                self.planned = self.planned or {}
+                local root = getRootPart().Position
+                local cursor = first or root
+                local mobs = options.rbc and self:Mobs(currentField, root) or {}
+                for i = #self.planned, 1, -1 do
+                    if getFieldAt(self.planned[i]) ~= currentField then table.remove(self.planned,i) end
+                end
+                if #self.planned > 0 then cursor = self.planned[#self.planned] end
+                for attempt = 1, 8 do
+                    if #self.planned >= 2 then break end
+                    local candidate = randomFieldPosition(options)
+                    if candidate and self:Flat(candidate-cursor).Magnitude > 6
+                        and self:Safe(candidate,cursor,currentField,mobs,nil,options)
+                        and (options.loot or options.skipoverlap or (not cfg.autofarm.farmballoons2 and not cfg.autofarm.farmmarks) or questTasks:check(candidate)) then
+                        table.insert(self.planned,candidate); cursor=candidate
+                    end
+                end
+            end
+            function combat:NextFarmPoint(options, fallback)
+                local root = getRootPart().Position
+                local mobs = options.rbc and self:Mobs(currentField,root) or {}
+                while self.planned and #self.planned > 0 do
+                    local candidate=table.remove(self.planned,1)
+                    if self:Flat(candidate-root).Magnitude > 5 and self:Safe(candidate,root,currentField,mobs,nil,options) then
+                        self.intentPoint=candidate
+                        self:FillRoute(options,candidate)
+                        return candidate
+                    end
+                end
+                self:FillRoute(options,fallback)
+                return fallback
+            end
+            function combat:FlamePlan(field)
+                if not cfg.rbc.betterrefreshflames or not cfg.rbc.enabled or not gameGui.RBChallenge.Visible
+                or gameGui.RBChallenge.Position.X.Scale > 0.9 or gameApi:Cache("EquippedCollector") ~= "Dark Scythe" then return nil, false end
+                local scorch = buffs and buffs["Scorching Star Aura"]
+                local now = os.clock()
+                local best, remaining, waiting
+                for key, value in pairs(tracked.flames) do
+                    local virtual = type(value) == "table"
+                    local flame = virtual and value or key
+                    local point = flame.Position
+                    local particle = not virtual and flame:FindFirstChild("PF")
+                    local normal = virtual and not flame.Dark or (not virtual and particle and particle.Color.Keypoints[1].Value.G > 0.2)
+                    if normal and point and getFieldAt(point)==field and distanceTo(point,true)<30 then
+                        local left = virtual and ((flame.ExpiresAt and flame.ExpiresAt-now) or flame.T) or nil
+                        local born = virtual and flame.Born or type(value)=="number" and value or now
+                        local ready = scorch and left and left>0 and left<=1.25 or not scorch and now-(born or now)>=1
+                        if ready then
+                            if not remaining or (left or 6)<remaining then best,remaining=flame,left or 6 end
+                        elseif (scorch and left and left>1.25) or (not scorch and now-(born or now)<1) then waiting=true end
+                    end
+                end
+                return best, waiting and not best or false
+            end
+            function combat:UpdatePanels()
+                if not _G.atlas or not _G.atlas.Parent then return end
+                if not self.upgradePanel or not self.upgradePanel.Parent then
+                    local function panel(name, position, anchor, size)
+                        local box=Instance.new("TextLabel")
+                        box.Name=name; box.Position=position; box.AnchorPoint=anchor; box.Size=size
+                        box.BackgroundColor3=Color3.fromRGB(24,28,35); box.BackgroundTransparency=0.12
+                        box.TextColor3=Color3.new(1,1,1); box.Font=Enum.Font.Code; box.TextSize=14
+                        box.TextXAlignment=Enum.TextXAlignment.Left; box.TextYAlignment=Enum.TextYAlignment.Top
+                        box.TextWrapped=true; box.ZIndex=100; box.Parent=_G.atlas
+                        local padding=Instance.new("UIPadding"); padding.PaddingLeft=UDim.new(0,10); padding.PaddingTop=UDim.new(0,8); padding.Parent=box
+                        return box
+                    end
+                    local scroll=Instance.new("ScrollingFrame")
+                    scroll.Name="AtlasUpgradeOverlay"; scroll.AnchorPoint=Vector2.new(1,0); scroll.Position=UDim2.new(1,-12,0,40)
+                    scroll.Size=UDim2.new(0,245,0,220); scroll.BackgroundTransparency=1; scroll.ZIndex=100
+                    scroll.AutomaticCanvasSize=Enum.AutomaticSize.Y; scroll.CanvasSize=UDim2.new(); scroll.ScrollBarThickness=4; scroll.Parent=_G.atlas
+                    self.upgradePanel=panel("Current RBC Upgrades",UDim2.new(),Vector2.new(),UDim2.new(1,-6,0,40))
+                    self.upgradePanel.AutomaticSize=Enum.AutomaticSize.Y; self.upgradePanel.Parent=scroll
+                    self.movementPanel=panel("Current Movement",UDim2.new(1,-12,1,-12),Vector2.new(1,1),UDim2.new(0,285,0,82))
+                    if not self.i18nHooked then
+                        self.i18nHooked=true
+                        ui.OnLanguageChange(function()
+                            if self.upgradePanel and self.upgradePanel.Parent then pcall(function() self:UpdatePanels() end) end
+                        end)
+                    end
+                end
+                local screen=localPlayer.PlayerGui:FindFirstChild("ScreenGui")
+                local prompt=screen and screen:FindFirstChild("RoboBearPrompt")
+                local frame=prompt and prompt:FindFirstChild("MainFrame")
+                local log=frame and frame:FindFirstChild("UpgradeLog")
+                local lines={ui.Tr("CURRENT RBC UPGRADES")}
+                if log then
+                    for _, child in ipairs(log:GetChildren()) do
+                        local title=child.Name=="UGEntry" and child:FindFirstChild("TitleLbl")
+                        if title and title.Text~="" then table.insert(lines,title.Text) end
+                    end
+                end
+                if #lines==1 then table.insert(lines,ui.Tr("No upgrades in the local log")) end
+                self.upgradePanel.Text=table.concat(lines,"\n")
+                local character=localPlayer.Character
+                local humanoid=character and character:FindFirstChildOfClass("Humanoid")
+                local root=character and character:FindFirstChild("HumanoidRootPart")
+                local label=self.intentTime and os.clock()-self.intentTime<3 and ui.Tr(self.intent) or ui.Tr("Travelling / farming")
+                if not root or not humanoid or humanoid.Health<=0 then label=ui.Tr("Waiting for character")
+                elseif self:Flat(humanoid.WalkToPoint-root.Position).Magnitude<1 then label=ui.Tr("At destination: ")..ui.Tr(self.intent or "idle") end
+                self.movementPanel.Text=ui.Tr("MOVING TO: ")..label.."\n"..ui.Tr("Bear morph: ")..ui.Tr(buffs and buffs.Bear and "active" or "inactive")
+            end
+            function combat:ApplyTheme()
+                local hue=(cfg.rbc.uihue or 215)/360
+                if cfg.rbc.rainbowui then hue=(os.clock()*(cfg.rbc.rainbowspeed or 10)/360)%1 end
+                local brightness=math.clamp((cfg.rbc.uibrightness or 100)/100,0.1,1)
+                _G.uicolor=Color3.fromHSV(hue,0.66,0.48*brightness)
+                self.themeOriginal=self.themeOriginal or setmetatable({}, {__mode="k"})
+                local borderColor=Color3.fromHSV((cfg.rbc.outlinehue or 190)/360,1,math.clamp((cfg.rbc.outlinebrightness or 100)/100,0,1))
+                if not self.themeScan or os.clock()-self.themeScan>1 then
+                    self.themeScan=os.clock()
+                    self.themeObjects=_G.atlas and _G.atlas:GetDescendants() or {}
+                end
+                for _, object in ipairs(self.themeObjects) do
+                    if object:IsA("GuiObject") and object.BackgroundTransparency<1 and not (object.GetAttribute and object:GetAttribute("AtlasPreserveBeeColors")) then
+                        local original=self.themeOriginal[object] or object.BackgroundColor3; self.themeOriginal[object]=original
+                        local _,_,value=original:ToHSV()
+                        object.BackgroundColor3=Color3.fromHSV(hue,0.45,value*brightness)
+                        local eligible=object:IsA("Frame") or object:IsA("ScrollingFrame") or object:IsA("TextButton") or object:IsA("TextBox") or object:IsA("ImageButton")
+                        local stroke=object:FindFirstChild("AtlasOutline")
+                        local glow=object:FindFirstChild("AtlasOutlineGlow")
+                        if eligible and cfg.rbc.uioutline then
+                            if not stroke then stroke=Instance.new("UIStroke"); stroke.Name="AtlasOutline"; stroke.ApplyStrokeMode=Enum.ApplyStrokeMode.Border; stroke.Parent=object end
+                            stroke.Color=borderColor; stroke.Thickness=cfg.rbc.outlinethickness or 2; stroke.Enabled=true
+                            if cfg.rbc.outlineneon then
+                                if not glow then glow=Instance.new("UIStroke"); glow.Name="AtlasOutlineGlow"; glow.ApplyStrokeMode=Enum.ApplyStrokeMode.Border; glow.Parent=object end
+                                glow.Color=borderColor; glow.Thickness=(cfg.rbc.outlinethickness or 2)+4; glow.Transparency=0.75; glow.Enabled=true
+                            elseif glow then glow.Enabled=false end
+                        else
+                            if stroke then stroke.Enabled=false end
+                            if glow then glow.Enabled=false end
+                        end
+                    end
+                end
+            end
+            function combat:Flat(value)
+                return Vector3.new(value.X, 0, value.Z)
+            end
+            function combat:SegmentDistance(point, startPos, endPos)
+                local delta = self:Flat(endPos - startPos)
+                local lengthSquared = delta:Dot(delta)
+                local t = lengthSquared > 0 and math.clamp(self:Flat(point - startPos):Dot(delta) / lengthSquared, 0, 1) or 0
+                return self:Flat(point - (startPos + delta * t)).Magnitude
+            end
+            function combat:ClearVisuals()
+                if self.visuals then self.visuals:Destroy() end
+                self.visuals, self.highlight, self.pathStart, self.pathEnd = nil, nil, nil, nil
+                self.boxes = {}
+                self.route = nil
+            end
+            function combat:Release()
+                if self.driving then
+                    local character = localPlayer.Character
+                    local root = character and character:FindFirstChild("HumanoidRootPart")
+                    local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+                    nextMoveTime = nil
+                end
+                self.driving, self.target, self.lastGoal = nil, nil, nil
+                self.lastUpdate = nil
+                self.progressPosition, self.progressTime = nil, nil
+                self.planned = nil
+                self:ClearVisuals()
+            end
+            function combat:Reset()
+                pcall(function() self:FaceRefresh(nil) end)
+                for _,entry in pairs(self.qolMarks or {}) do entry.folder:Destroy() end
+                self.qolMarks={}
+                self:Release()
+                self.sawParts, self.samples, self.mobSamples = {}, {}, {}
+                self.lastScan = -math.huge
+            end
+            function combat:VisualRoot()
+                if not self.visuals then
+                    self.visuals = Instance.new("Folder")
+                    self.visuals.Name = "AtlasRBCCombatVisuals"
+                    self.visuals.Parent = workspace
+                end
+                return self.visuals
+            end
+            function combat:DrawPath(startPos, destination)
+                if not cfg.rbc.viewmovementtrail or not destination then
+                    if self.route then self.route:Destroy(); self.route = nil end
+                    return
+                end
+                if not self.route or not self.route.Parent then
+                    self.route = Instance.new("Folder")
+                    self.route.Name = "MovementArrows"
+                    self.route.Parent = self:VisualRoot()
+                end
+                local delta = self:Flat(destination-startPos)
+                if delta.Magnitude < 1 then return end
+                local direction = delta.Unit
+                local side = Vector3.new(-direction.Z, 0, direction.X)
+                local color = Color3.fromHSV((cfg.rbc.trailhue or 190)/360, 1, 1)
+                local index = 0
+                local function segment(a, b)
+                    index += 1
+                    local part = self.route:FindFirstChild(tostring(index))
+                    if not part then
+                        part = Instance.new("Part"); part.Name = tostring(index)
+                        part.Anchored, part.CanCollide, part.CanTouch, part.CanQuery = true, false, false, false
+                        part.Material = Enum.Material.Neon; part.CastShadow = false; part.Parent = self.route
+                    end
+                    part.Color = color
+                    part.Size = Vector3.new(0.32, 0.32, (b-a).Magnitude)
+                    local line = part:FindFirstChild("AlwaysVisible")
+                    if not line then
+                        line = Instance.new("LineHandleAdornment"); line.Name = "AlwaysVisible"
+                        line.Adornee = part; line.AlwaysOnTop = true; line.ZIndex = 10; line.Thickness = 4; line.Parent = part
+                    end
+                    line.Color3 = color; line.Length = (b-a).Magnitude
+                    line.CFrame = CFrame.new(0, 0, (b-a).Magnitude/2)
+                    part.CFrame = CFrame.lookAt((a+b)*0.5, b)
+                end
+                local points = { destination }
+                for _, point in ipairs(self.planned or {}) do
+                    if #points >= 3 then break end
+                    if self:Flat(point-points[#points]).Magnitude > 2 then table.insert(points,point) end
+                end
+                local cursor=startPos
+                for _, point in ipairs(points) do
+                    local leg=self:Flat(point-cursor)
+                    if leg.Magnitude>1 then
+                        local forward=leg.Unit
+                        local perpendicular=Vector3.new(-forward.Z,0,forward.X)
+                        local origin=cursor-Vector3.new(0,2.5,0)
+                        segment(origin,origin+leg)
+                        for distance=2,leg.Magnitude,4 do
+                            local tip=origin+forward*distance
+                            segment(tip-forward*1.5+perpendicular,tip)
+                            segment(tip-forward*1.5-perpendicular,tip)
+                        end
+                    end
+                    cursor=point
+                end
+                for _, part in ipairs(self.route:GetChildren()) do
+                    if tonumber(part.Name) > index then part:Destroy() end
+                end
+            end
+            function combat:Draw(target, mobs, saw)
+                if target then
+                    if not self.highlight then
+                        self.highlight = Instance.new("Highlight")
+                        self.highlight.FillColor = Color3.fromRGB(40, 255, 70)
+                        self.highlight.OutlineColor = Color3.fromRGB(40, 255, 70)
+                        self.highlight.FillTransparency = 0.65
+                        self.highlight.Parent = self:VisualRoot()
+                    end
+                    self.highlight.Adornee = target.model
+                elseif self.highlight then
+                    self.highlight:Destroy()
+                    self.highlight = nil
+                end
+                local wanted = {}
+                if cfg.rbc.viewhitboxes then
+                    for _, mob in ipairs(mobs) do wanted[mob.body] = Color3.fromRGB(255, 130, 40) end
+                    if saw then wanted[saw.part] = Color3.fromRGB(70, 180, 255) end
+                end
+                for part, box in pairs(self.boxes) do
+                    if not wanted[part] or not part.Parent then box:Destroy(); self.boxes[part] = nil end
+                end
+                for part, color in pairs(wanted) do
+                    local box = self.boxes[part]
+                    if not box then
+                        box = Instance.new("BoxHandleAdornment")
+                        box.Adornee, box.AlwaysOnTop, box.Transparency = part, true, 0.65
+                        box.Parent = self:VisualRoot()
+                        self.boxes[part] = box
+                    end
+                    box.Size, box.Color3 = part.Size, color
+                end
+            end
+            function combat:Mobs(field, rootPos)
+                local result = {}
+                local samples = {}
+                local now = os.clock()
+                for _, group in ipairs({ "cogs", "goldcogs", "cogturrets", "mech", "megamech" }) do
+                    for model in pairs(tracked[group] or {}) do
+                        local body = model.Parent and model:FindFirstChild("Body")
+                        local humanoid = model:FindFirstChildOfClass("Humanoid")
+                        if body and body:IsA("BasePart") and (not humanoid or humanoid.Health > 0)
+                            and getFieldAt(body.Position) == field and self:Flat(body.Position - rootPos).Magnitude <= 90 then
+                            local previous = self.mobSamples[model]
+                            local predicted = body.Position
+                            if previous and now > previous.time and now - previous.time < 0.5 then
+                                local velocity = self:Flat(body.Position - previous.position) * (1 / (now - previous.time))
+                                if velocity.Magnitude <= 120 then predicted = body.Position + velocity * 0.2 end
+                            end
+                            samples[model] = { position = body.Position, time = now }
+                            table.insert(result, {
+                            model = model, body = body, position = body.Position, group = group,
+                            predicted = predicted,
+                            radius = math.max(body.Size.X, body.Size.Z) * 0.5 + 3,
+                            })
+                        end
+                    end
+                end
+                self.mobSamples = samples
+                return result
+            end
+            function combat:SawOwner(part)
+                local node = part
+                while node and node ~= workspace do
+                    if node == localPlayer.Character then return true end
+                    for _, key in ipairs({ "Player", "Owner", "UserId", "PlayerId", "OwnerId", "PID", "PlayerName" }) do
+                        local value = node:GetAttribute(key)
+                        local child = node:FindFirstChild(key)
+                        if value == nil and child and child:IsA("ValueBase") then value = child.Value end
+                        if value ~= nil then
+                            return value == localPlayer or value == localPlayer.Character
+                            or tostring(value) == tostring(localPlayer.UserId) or value == localPlayer.Name
+                        end
+                    end
+                    node = node.Parent
+                end
+                return nil
+            end
+            function combat:Saw(root, now)
+                if now - self.lastScan > 0.75 then
+                    self.lastScan = now
+                    local roots = { workspace:FindFirstChild("Particles"), localPlayer.Character }
+                    if workspace.CurrentCamera then table.insert(roots, workspace.CurrentCamera) end
+                    for _, child in ipairs(workspace:GetChildren()) do
+                        if string.find(string.lower(child.Name):gsub("[%s_%-]", ""), "starsaw", 1, true) then
+                            table.insert(roots, child)
+                        end
+                    end
+                    for _, container in pairs(roots) do
+                        local parts = container:GetDescendants()
+                        if container:IsA("BasePart") then table.insert(parts, container) end
+                        for _, part in ipairs(parts) do
+                            if part:IsA("BasePart") then
+                                local node = part
+                                while node do
+                                    if string.find(string.lower(node.Name):gsub("[%s_%-]", ""), "starsaw", 1, true) then
+                                        self.sawParts[part] = true
+                                        break
+                                    end
+                                    if node == container then break end
+                                    node = node.Parent
+                                end
+                            end
+                        end
+                    end
+                end
+                local best, bestRank
+                for part in pairs(self.sawParts) do
+                    if not part:IsDescendantOf(workspace) then
+                        self.sawParts[part], self.samples[part] = nil, nil
+                    else
+                        local offset = self:Flat(part.Position - root.Position)
+                        local radius = offset.Magnitude
+                        local owner = self:SawOwner(part)
+                        if owner == nil then
+                            owner = false
+                            for _, icon in ipairs(state.passivesgrid and state.passivesgrid:GetChildren() or {}) do
+                                local background = icon:FindFirstChild("BG")
+                                local image = background and background:FindFirstChild("Icon")
+                                if image and string.find(image.Image, "5101566678", 1, true) then owner = true; break end
+                            end
+                            for _, player in ipairs(getService("Players"):GetPlayers()) do
+                                local other = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+                                if player ~= localPlayer and other and self:Flat(part.Position - other.Position).Magnitude < radius + 8 then
+                                    owner = false
+                                    break
+                                end
+                            end
+                        end
+                        if owner and radius >= 2 and radius <= 35 and math.abs(part.Position.Y - root.Position.Y) < 15 then
+                            local sample = self.samples[part]
+                            local predicted = offset
+                            if sample and now > sample.time and now - sample.time < 0.3 then
+                                local dt = now - sample.time
+                                local angle = math.atan2(sample.offset.X * offset.Z - sample.offset.Z * offset.X, sample.offset:Dot(offset))
+                                local lead = math.clamp(angle / dt, -20, 20) * 0.1
+                                predicted = Vector3.new(offset.X * math.cos(lead) - offset.Z * math.sin(lead), 0,
+                                offset.X * math.sin(lead) + offset.Z * math.cos(lead))
+                            end
+                            self.samples[part] = { offset = offset, time = now }
+                            local rank = (string.find(string.lower(part.Name), "hitbox", 1, true) and 100 or 0) - radius
+                            if not bestRank or rank > bestRank then
+                                bestRank = rank
+                                best = { part = part, offset = predicted, radius = math.max(part.Size.X, part.Size.Z) * 0.5 }
+                            end
+                        end
+                    end
+                end
+                return best
+            end
+            function combat:TrackToxin(data)
+                if not cfg.rbc.dodgetoxin or type(data)~="table" then return end
+                local function vector(keys)
+                    for _,key in ipairs(keys) do if typeof(data[key])=="Vector3" then return data[key] end end
+                end
+                local start=vector({"Pos1","StartPos","Start","From","Origin","Pos"})
+                local finish=vector({"Pos2","EndPos","End","TargetPos","To","Goal","Target"})
+                local duration=tonumber(data.Duration or data.Dur)
+                local serverTime=workspace:FindFirstChild("ServerTime")
+                if not duration and tonumber(data.EndTime) and serverTime then duration=data.EndTime-serverTime.Value end
+                duration=math.clamp(duration or 1.5,0.1,5)
+                if not finish and start and typeof(data.Velocity)=="Vector3" then finish=start+data.Velocity*duration end
+                if not start or not finish then
+                    if state.dev then local keys={};for key in pairs(data) do table.insert(keys,tostring(key)) end;table.sort(keys);state.dev:Record("Projectile","Unrecognized shot fields: "..table.concat(keys,", ")) end
+                    return
+                end
+                self.toxins=self.toxins or {}
+                if #self.toxins>=64 then table.remove(self.toxins,1) end
+                table.insert(self.toxins,{start=start,finish=finish,time=os.clock(),duration=duration,radius=math.clamp(tonumber(data.Radius) or 3,1,8)+2})
+                if state.dev then state.dev:Record("Projectile","Mechsquito shot tracked") end
+            end
+            function combat:ToxinRisk(point)
+                local risk=0;local now=os.clock()
+                for i=#(self.toxins or {}),1,-1 do
+                    local shot=self.toxins[i];local age=now-shot.time
+                    if age>shot.duration+0.2 then table.remove(self.toxins,i)
+                    else
+                        local a=shot.start:Lerp(shot.finish,math.clamp(age/shot.duration,0,1))
+                        local b=shot.start:Lerp(shot.finish,math.clamp((age+0.3)/shot.duration,0,1))
+                        local distance=self:SegmentDistance(point,a,b)
+                        if math.abs(point.Y-a.Y)<12 then risk+=math.max(0,shot.radius-distance)*20 end
+                    end
+                end
+                return risk
+            end
+            function combat:IndexFlower(part)
+                local index = self.flowerIndex
+                if not index or index.entries[part] or not part:IsA("BasePart") or part.Parent ~= index.folder then return end
+                local point = part.Position
+                local x, z = math.floor(point.X / 16), math.floor(point.Z / 16)
+                local key = x .. ":" .. z
+                local bucket = index.buckets[key]
+                if not bucket then bucket = {}; index.buckets[key] = bucket end
+                table.insert(bucket, part)
+                index.entries[part] = {key = key, slot = #bucket}
+            end
+            function combat:RemoveIndexedFlower(part)
+                local index = self.flowerIndex
+                local entry = index and index.entries[part]
+                if not entry then return end
+                local bucket = index.buckets[entry.key]
+                local last = bucket[#bucket]
+                bucket[entry.slot] = last
+                bucket[#bucket] = nil
+                if last ~= part then index.entries[last].slot = entry.slot end
+                index.entries[part] = nil
+                if #bucket == 0 then index.buckets[entry.key] = nil end
+                index.scores = {}
+            end
+            function combat:UpdateFlowerIndex()
+                if not cfg.autofarm.flowerhealth then return end
+                local folder = workspace:FindFirstChild("Flowers")
+                if not folder then return end
+                local index = self.flowerIndex
+                if not index or index.folder ~= folder then
+                    index = {folder = folder, buckets = {}, entries = {}, pending = folder:GetChildren(), cursor = 1, scores = {}}
+                    self.flowerIndex = index
+                    connections:Cancel("flowerrouteadded")
+                    connections:Cancel("flowerrouteremoved")
+                    connections:Add("flowerrouteadded", folder.ChildAdded:Connect(function(part)
+                        self:IndexFlower(part)
+                        index.scores = {}
+                    end))
+                    connections:Add("flowerrouteremoved", folder.ChildRemoved:Connect(function(part) self:RemoveIndexedFlower(part) end))
+                end
+                if not index.pending then return end
+                local stop = math.min(#index.pending, index.cursor + 255)
+                local deadline = os.clock() + 0.0015
+                for i = index.cursor, stop do
+                    self:IndexFlower(index.pending[i])
+                    index.cursor = i + 1
+                    if i % 16 == 0 and os.clock() >= deadline then break end
+                end
+                if index.cursor > #index.pending then index.pending = nil; index.ready = true end
+            end
+            function combat:NearbyFlowerCount(point)
+                local index = self.flowerIndex
+                if not cfg.autofarm.flowerhealth or not index or not index.ready
+                or index.folder.Parent ~= workspace then return 0 end
+                local radius = math.clamp(tonumber(cfg.autofarm.flowerhealthradius) or 30, 10, 60)
+                local now = os.clock()
+                if now >= (index.expires or 0) then index.scores = {}; index.expires = now + 0.25 end
+                local key = math.floor(point.X / 2) .. ":" .. math.floor(point.Z / 2) .. ":" .. math.floor(point.Y / 2) .. ":" .. radius
+                if index.scores[key] ~= nil then return index.scores[key] end
+                local count, squaredRadius = 0, radius * radius
+                for x = math.floor((point.X - radius) / 16), math.floor((point.X + radius) / 16) do
+                    for z = math.floor((point.Z - radius) / 16), math.floor((point.Z + radius) / 16) do
+                        for _, part in ipairs(index.buckets[x .. ":" .. z] or {}) do
+                            if part.Parent == index.folder then
+                                local position = part.Position
+                                local dx, dy, dz = position.X - point.X, position.Y - point.Y, position.Z - point.Z
+                                if dx * dx + dy * dy + dz * dz < squaredRadius then count += 1 end
+                            end
+                        end
+                    end
+                end
+                index.scores[key] = count
+                return count
+            end
+            function combat:MovingPoint(options,desired,ignoredMob)
+                local root=getRootPart().Position
+                local all=options.rbc and self:Mobs(currentField,root) or {};local mobs={}
+                for _,mob in ipairs(all) do if mob.model~=ignoredMob then table.insert(mobs,mob) end end
+                local best,bestScore,fallback,fallbackScore
+                local candidates={}
+                if desired and self:Flat(desired-root).Magnitude>2 then table.insert(candidates,desired) end
+                for i=0,15 do
+                    local angle=i*math.pi/8
+                    table.insert(candidates,root+Vector3.new(math.cos(angle)*12,0,math.sin(angle)*12))
+                end
+                for _,point in ipairs(candidates) do
+                    if getFieldAt(point)==currentField and (not options.range or not options.origin or self:Flat(point-options.origin).Magnitude<=options.range) then
+                        local score=self:ToxinRisk(point)+self:ToxinRisk(root:Lerp(point,0.5))*0.5
+                        if desired then score+=self:Flat(point-desired).Magnitude*0.3 end
+                        for _,mob in ipairs(mobs) do score+=math.max(0,mob.radius+3-self:Flat(point-mob.position).Magnitude)*10 end
+                        local flowerCount = self:NearbyFlowerCount(point)
+                        score -= flowerCount*0.5
+                        if self:Safe(point,root,currentField,mobs,nil,options) then
+                            if not bestScore or score<bestScore then best,bestScore=point,score end
+                        elseif self:Safe(point,root,currentField,{},nil,{}) then
+                            if not fallbackScore or score<fallbackScore then fallback,fallbackScore=point,score end
+                        end
+                    end
+                end
+                if state.dev then state.dev:Record("Movement plan",best and "Safe candidate selected" or fallback and "Congested: least-risk walkable fallback" or "No walkable candidate") end
+                return best or fallback,bestScore or fallbackScore
+            end
+            function combat:DodgeToxin(options)
+                if not options.rbc or not cfg.rbc.dodgetoxin then return false end
+                self:EnsureFX()
+                local root=getRootPart().Position
+                if self:ToxinRisk(root)<=0 then return false end
+                local point=self:MovingPoint(options)
+                if not point then
+                    if state.dev then state.dev:Record("Dodge","No walkable candidate; yielding to farming") end
+                    return false
+                end
+                self:SetIntent("Dodging Mechsquito toxin",point,options);getHumanoid():MoveTo(point)
+                self.motionUntil=os.clock()+0.2
+                return true
+            end
+            function combat:RoundMechTarget(frame)
+                if not cfg.rbc.mechroundpriority then return nil end
+                local round=frame and frame:FindFirstChild("RoundLabel")
+                round=round and tonumber(round.Text:match("%d+"))
+                local group=round==5 and "mech" or round==15 and "megamech"
+                local tasks=frame and frame:FindFirstChild("TaskFrame")
+                if not group or not tasks then return nil end
+                local hasTask=false;local needsKill=false
+                for _,entry in ipairs(tasks:GetChildren()) do
+                    local label=entry:FindFirstChild("TextLabel")
+                    if label and entry.Visible then
+                        hasTask=true;local text=label.Text
+                        if not text:find("Complete",1,true) then
+                            if text:find("Pollen",1,true) and not text:find("Convert",1,true) then return nil end
+                            if round==5 and text:find("Mechsquito",1,true) and not text:find("Mega",1,true) or round==15 and text:find("Mega Mechsquito",1,true) then needsKill=true end
+                        end
+                    end
+                end
+                if not hasTask or not needsKill then return nil end
+                local root=getRootPart().Position;local best,distance,field
+                for model in pairs(tracked[group] or {}) do
+                    local body=model.Parent and model:FindFirstChild("Body")
+                    local humanoid=model:FindFirstChildOfClass("Humanoid")
+                    local zone=body and getFieldAt(body.Position)
+                    if body and zone and availableFields[zone.Name] and (not humanoid or humanoid.Health>0) then
+                        local d=self:Flat(body.Position-root).Magnitude
+                        if not distance or d<distance then best,distance,field=model,d,zone end
+                    end
+                end
+                return best,field
+            end
+            function combat:FocusRoundMech(options)
+                if not options.rbc then return false end
+                local frame=gameGui.RBChallenge:FindFirstChild("MainFrame")
+                local model,field=self:RoundMechTarget(frame)
+                if not model or field~=currentField then return false end
+                local body=model:FindFirstChild("Body");local root=getRootPart().Position
+                local center=Vector3.new(body.Position.X,root.Y,body.Position.Z)
+                local delta=self:Flat(root-center);local point=center
+                if delta.Magnitude<8 then
+                    local angle=math.atan2(delta.Z,delta.X)+1.2
+                    point=center+Vector3.new(math.cos(angle)*4,0,math.sin(angle)*4)
+                end
+                local focusOptions=table.clone(options);focusOptions.origin=nil;focusOptions.range=nil
+                focusOptions.avoid={}
+                for position,radius in pairs(options.avoid or {}) do
+                    if typeof(position)~="Vector3" or self:Flat(position-body.Position).Magnitude>2 then focusOptions.avoid[position]=radius end
+                end
+                point=self:MovingPoint(focusOptions,point,body.Position.Y-root.Y>5 and model or nil)
+                if not point then return false end
+                self.target=model;self:SetIntent("Focusing "..model.Name.." after pollen",point,options)
+                getHumanoid():MoveTo(point);self.motionUntil=os.clock()+0.2
+                return true
+            end
+            function combat:KeepMoving(force)
+                local now=os.clock()
+                if not cfg.autofarm.enabled or state.stop or state.fasttween or state.stopface or state.hiveProgression and state.hiveProgression.busy then return end
+                if not self.farmingTick or now-self.farmingTick>4 then return end
+                local root=getRootPart();local humanoid=getHumanoid()
+                if not root or not humanoid or humanoid.Health<=0 or humanoid.Sit or humanoid.FloorMaterial==Enum.Material.Air or getFieldAt(root.Position)~=currentField then return end
+                local prompt=localPlayer.PlayerGui.ScreenGui:FindFirstChild("RoboBearPrompt")
+                if prompt and prompt.Visible then return end
+                local options=self.farmingOptions or {}
+                if self.motionUntil and now<self.motionUntil then return end
+                if self:DodgeToxin(options) then return end
+                local smiley=state.smiley and state.smiley.session
+                if smiley and smiley.claimStarted and now-smiley.claimStarted<1.5 then return end
+                if self.keepPosition and self:Flat(root.Position-self.keepPosition).Magnitude>0.6 then self.keepPosition=root.Position;self.keepTime=now;if not force then return end end
+                if not self.keepPosition then self.keepPosition=root.Position;self.keepTime=now;if not force then return end end
+                if not force and now-(self.keepTime or now)<0.12 then return end
+                self.keepTime=now
+                local point=self:MovingPoint(options)
+                if not point then
+                    local angle=math.random()*math.pi*2
+                    point=root.Position+Vector3.new(math.cos(angle)*6,0,math.sin(angle)*6)
+                    if getFieldAt(point)~=currentField or not self:Safe(point,root.Position,currentField,{},nil,options) then point=nil end
+                end
+                if point then
+                    nextMoveTime=nil;self:SetIntent("Recovering field movement",point,options)
+                    humanoid:MoveTo(point)
+                    if state.dev then state.dev:Record("Recovery","New walkable destination issued") end
+                end
+            end
+            function combat:RecoverMovement(options)
+                local root = getRootPart().Position
+                local now = os.clock()
+                if not self.progressPosition or self:Flat(root-self.progressPosition).Magnitude > 1.5 then
+                    self.progressPosition, self.progressTime = root, now
+                    return false
+                end
+                if now - (self.progressTime or now) < 0.75 then return false end
+                self.progressTime = now
+                nextMoveTime = nil
+                self.lastUpdate, self.driving, self.lastGoal = nil, nil, nil
+                local mobs = self:Mobs(currentField, root)
+                for i = 1, 12 do
+                    local angle = i * math.pi/6 + now % (2*math.pi)
+                    local point = root + Vector3.new(math.cos(angle)*7, 0, math.sin(angle)*7)
+                    if self:Safe(point, root, currentField, mobs, nil, options) then
+                        getHumanoid():MoveTo(point)
+                        return true
+                    end
+                end
+                return false
+            end
+            function combat:FarmDestination(options, fallback)
+                local frame = gameGui.RBChallenge:FindFirstChild("MainFrame")
+                local label = frame and frame:FindFirstChild("RoundLabel")
+                local round = label and tonumber(string.match(label.Text, "%d+"))
+                local closeActive = cfg.rbc.closeenemies and (not cfg.rbc.closeroundsonly or round==10 or round==20)
+                if not closeActive and not cfg.rbc.avoidcrowds then return fallback end
+                local root = getRootPart().Position
+                local mobs = self:Mobs(currentField, root)
+                if #mobs == 0 then return fallback end
+                local function score(point)
+                    if not point or self:Flat(point-root).Magnitude < 5 then return math.huge end
+                    if not self:Safe(point, root, currentField, mobs, nil, options) then return math.huge end
+                    if not options.loot and not options.skipoverlap and (cfg.autofarm.farmballoons2 or cfg.autofarm.farmmarks) and not questTasks:check(point) then return math.huge end
+                    local nearest = math.huge
+                    for _, mob in ipairs(mobs) do nearest = math.min(nearest, math.abs(self:Flat(point-mob.position).Magnitude - math.max(12, cfg.rbc.combatdistance or 12, mob.radius+4))) end
+                    return (closeActive and nearest * 0.35 or 0) + self:Flat(point-root).Magnitude * 0.65 + self:CrowdCost(point,mobs)
+                end
+                local best, bestScore = fallback, score(fallback)
+                for i = 1, 4 do
+                    local candidate = randomFieldPosition(options)
+                    local value = score(candidate)
+                    if value < bestScore then best, bestScore = candidate, value end
+                end
+                return best
+            end
+            function combat:Select(mobs, saw, rootPos)
+                local best, bestScore
+                for _, mob in ipairs(mobs) do
+                    local turret = mob.group == "cogturrets"
+                    local mower = mob.group == "cogs" or mob.group == "goldcogs"
+                    local sawAllowed = saw and cfg.rbc.trackstarsaws
+                    and ((turret and cfg.rbc.starsawcogturrets) or (mower and cfg.rbc.starsawcogmowers))
+                    if sawAllowed then
+                        local score = self:Flat(mob.position - rootPos).Magnitude
+                        if sawAllowed then score = score -10 end
+                        if self.target == mob.model then score = score -6 end
+                        if not bestScore or score < bestScore then
+                            best, bestScore = mob, score
+                            best.useSaw = sawAllowed
+                        end
+                    end
+                end
+                return best
+            end
+            function combat:Safe(destination, rootPos, field, mobs, target, options)
+                if getFieldAt(destination) ~= field then return false end
+                if options.range and options.origin and self:Flat(destination - options.origin).Magnitude > options.range then return false end
+                for _, mob in ipairs(mobs) do
+                    local radius = mob.radius + (mob == target and 0 or (cfg.rbc.enemyclearance or 3))
+                    local predicted = cfg.rbc.improveddodging and mob.predicted or mob.position
+                    predicted = predicted or mob.position
+                    local startDistance = self:Flat(rootPos - mob.position).Magnitude
+                    local endDistance = self:Flat(destination - predicted).Magnitude
+                    if startDistance < radius then
+                        if endDistance <= startDistance + 0.2 then return false end
+                    elseif self:SegmentDistance(Vector3.new(0, 0, 0), rootPos - mob.position, destination - predicted) < radius then
+                        return false
+                    end
+                end
+                if cfg.rbc.improveddodging then
+                    for projectile in pairs(tracked.cogsaws or {}) do
+                        if typeof(projectile.Start) == "Vector3" and typeof(projectile.End) == "Vector3" then
+                            local before = self:SegmentDistance(rootPos, projectile.Start, projectile.End)
+                            for _, fraction in ipairs({ 0.25, 0.5, 0.75, 1 }) do
+                                local point = rootPos:Lerp(destination, fraction)
+                                local distance = self:SegmentDistance(point, projectile.Start, projectile.End)
+                                if distance < 10 and (before >= 10 or distance <= before + fraction * 0.2) then return false end
+                            end
+                        end
+                    end
+                end
+                for point, radius in pairs(options.avoid or {}) do
+                    if typeof(point) == "Vector3" and type(radius) == "number" then
+                        local represented = false
+                        for _, mob in ipairs(mobs) do
+                            if self:Flat(point - mob.position).Magnitude < 2 then represented = true; break end
+                        end
+                        if not represented and self:Flat(rootPos - point).Magnitude >= radius
+                        and self:SegmentDistance(point, rootPos, destination) < radius then return false end
+                    end
+                end
+                local delta = destination - rootPos
+                if delta.Magnitude > 0.1 then
+                    local params = RaycastParams.new()
+                    params.FilterType = Enum.RaycastFilterType.Exclude
+                    params.FilterDescendantsInstances = { localPlayer.Character }
+                    params.RespectCanCollide = true
+                    local hit = workspace:Raycast(rootPos, delta, params)
+                    if hit then return false end
+                end
+                return true
+            end
+            function combat:Step(options)
+                self.lastStep = os.clock()
+                local character = localPlayer.Character
+                local root = character and character:FindFirstChild("HumanoidRootPart")
+                local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+                if not cfg.rbc.enabled or not gameGui.RBChallenge.Visible or gameGui.RBChallenge.Position.X.Scale > 0.9
+                or not root or not humanoid or humanoid.Health <= 0 then self:Release(); return false end
+                local field = getFieldAt(root.Position)
+                if not field or field ~= currentField then self:Release(); return false end
+                local settingsChanged = false
+                self.lastSettings = self.lastSettings or {}
+                for _, key in ipairs({ "trackstarsaws", "starsawcogturrets", "starsawcogmowers", "closeenemies",
+                "closecogturrets", "closecogmowers", "combatdistance", "improveddodging", "viewhitboxes", "viewmovementtrail" }) do
+                    if self.lastSettings[key] ~= cfg.rbc[key] then settingsChanged = true end
+                    self.lastSettings[key] = cfg.rbc[key]
+                end
+                if self.lastSmileyPrep ~= (options.smileyprep ~= nil) then settingsChanged = true end
+                self.lastSmileyPrep = options.smileyprep ~= nil
+                if not settingsChanged and self.lastField == field and self.lastUpdate and self.lastStep - self.lastUpdate < 0.075 then
+                    return self.driving == true
+                end
+                self.lastUpdate, self.lastField = self.lastStep, field
+                local mobs = self:Mobs(field, root.Position)
+                if cfg.rbc.improveddodging or cfg.rbc.trackstarsaws or cfg.rbc.viewhitboxes then self:EnsureFX() end
+                local saw = (cfg.rbc.trackstarsaws or cfg.rbc.viewhitboxes) and self:Saw(root, self.lastStep) or nil
+                local target
+                if not options.smileyprep then target = self:Select(mobs, saw, root.Position) end
+                local danger = (cfg.rbc.improveddodging) and not self:Safe(root.Position, root.Position, field, mobs, target, options)
+                if not target and not danger then
+                    if self.driving then self:Release() end
+                    self:Draw(nil, mobs, saw)
+                    return false
+                end
+                self.target = target and target.model or nil
+                local desired = root.Position
+                local candidates = {}
+                if target then
+                    local aimPosition = target.predicted or target.position
+                    local offset = self:Flat(root.Position - aimPosition)
+                    if offset.Magnitude < 0.1 then offset = Vector3.new(1, 0, 0) end
+                    local distance = math.max(tonumber(cfg.rbc.combatdistance) or 12, target.radius + 1)
+                    desired = aimPosition + offset.Unit * distance
+                    if target.useSaw then desired = aimPosition - saw.offset end
+                    desired = Vector3.new(desired.X, root.Position.Y, desired.Z)
+                    table.insert(candidates, desired)
+                    for i = 0, 11 do
+                        local angle = math.pi * 2 * i / 12
+                        local radius = target.useSaw and math.max(saw.offset.Magnitude, target.radius + 1) or distance
+                        table.insert(candidates, Vector3.new(aimPosition.X + math.cos(angle) * radius, root.Position.Y,
+                        aimPosition.Z + math.sin(angle) * radius))
+                    end
+                end
+                for i = 0, 15 do
+                    local angle = math.pi * 2 * i / 16
+                    table.insert(candidates, root.Position + Vector3.new(math.cos(angle) * 8, 0, math.sin(angle) * 8))
+                end
+                local destination, bestScore
+                for _, candidate in ipairs(candidates) do
+                    local delta = self:Flat(candidate - root.Position)
+                    if delta.Magnitude > 8 then candidate = root.Position + delta.Unit * 8 end
+                    if self:Flat(candidate - root.Position).Magnitude > 2 and self:Safe(candidate, root.Position, field, mobs, target, options) then
+                        local score = self:Flat(candidate - desired).Magnitude
+                        if target and target.useSaw then score = self:Flat(candidate + saw.offset - (target.predicted or target.position)).Magnitude end
+                        if not bestScore or score < bestScore then destination, bestScore = candidate, score end
+                    end
+                end
+                self.driving = true
+                self:Draw(target, mobs, saw)
+                if destination then
+                    if not self.lastGoal or self:Flat(destination - self.lastGoal).Magnitude > 0.75
+                        or not self.lastMove or self.lastStep - self.lastMove >= 0.1 then
+                        self:SetIntent(target and "Star Saw target" or "Dodge", destination)
+                        self.planned = nil
+                        humanoid:MoveTo(destination)
+                        self.lastGoal, self.lastMove = destination, self.lastStep
+                    end
+                    self:DrawPath(root.Position, destination)
+                else
+                    self.driving, self.lastGoal = nil, nil
+                    nextMoveTime = nil
+                    self:DrawPath(root.Position, nil)
+                    return false
+                end
+                return true
+            end
+            connections:Add("rbccombatvisuals", RunService.Heartbeat:Connect(function()
+                if cfg and (not combat.qolUpdated or os.clock()-combat.qolUpdated>0.5) then
+                    combat.qolUpdated=os.clock()
+                    combat:UpdateQOL()
+                end
+                if cfg and (not combat.themeUpdated or os.clock() - combat.themeUpdated > (cfg.rbc.rainbowui and 0.1 or 1)) then
+                    combat.themeUpdated = os.clock()
+                    combat:ApplyTheme()
+                    combat:UpdatePanels()
+                end
+                if not cfg or not cfg.rbc.enabled or not gameGui.RBChallenge.Visible or gameGui.RBChallenge.Position.X.Scale > 0.9 then
+                    if combat.highlight then combat.highlight:Destroy(); combat.highlight=nil end
+                    combat.target = nil
+                end
+                local character = localPlayer.Character
+                local root = character and character:FindFirstChild("HumanoidRootPart")
+                local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+                if not root or not humanoid or humanoid.Health <= 0 then combat:ClearVisuals(); return end
+                if not combat.lastStep or os.clock() - combat.lastStep > 0.5 then
+                    if combat.highlight then combat.highlight:Destroy(); combat.highlight = nil end
+                    for part, box in pairs(combat.boxes) do box:Destroy(); combat.boxes[part] = nil end
+                    combat.target = nil
+                end
+                local destination = humanoid.WalkToPoint
+                combat:DrawPath(root.Position, combat:Flat(destination - root.Position).Magnitude > 1 and destination or nil)
+            end))
+        end
 		farmStep = function(options)
+			if state.rbcCombat then
+				state.rbcCombat.farmingTick = os.clock()
+				state.rbcCombat.farmingOptions = options
+				if state.dev then
+					local flags = {}
+					for k, v in pairs(options) do if type(v) ~= "table" and typeof(v) ~= "Instance" then table.insert(flags, tostring(k) .. "=" .. tostring(v)) end end
+					state.dev.farmFlags = table.concat(flags, ", ")
+				end
+				if state.rbcCombat:DodgeToxin(options) then return end
+				if state.rbcCombat:FocusRoundMech(options) then return end
+				if state.hiveProgression then state.hiveProgression:Materials() end
+				if state.rbcCombat:Retreat(options) then return end
+				if state.rbcCombat:CollectPetal(options) then return end
+				if state.rbcCombat:RecoverMovement(options) then return end
+				if options.rbc then
+					if state.rbcCombat:Step(options) then return end
+				elseif state.rbcCombat.driving or state.rbcCombat.visuals then
+					state.rbcCombat:Release()
+				end
+			end
 			if not collectTarget(options) and not options.ignoreflower and (not nextMoveTime or nextMoveTime < os.clock()) then
 				local target = randomFieldPosition(options)
+				if state.rbcCombat then
+					if options.rbc then target = state.rbcCombat:FarmDestination(options, target) end
+					if cfg.rbc.viewmovementtrail then target = state.rbcCombat:NextFarmPoint(options, target) end
+					target = state.rbcCombat:ShortHop(options, target)
+				end
 
 				if not target or not options.loot and not options.skipoverlap and not (not cfg.autofarm.farmballoons2 and not cfg.autofarm.farmmarks or questTasks:check(target)) then
 					nextMoveTime = os.clock() + 0.2
+					if state.rbcCombat then state.rbcCombat:KeepMoving(true) end
 				else
 					local distance = distanceTo(target, true)
 
 					if distance > 5 then
 						local travelTime = distance / getHumanoid().WalkSpeed
 						nextMoveTime = os.clock() + (travelTime > 1 and 1 or travelTime)
+						if state.rbcCombat then state.rbcCombat.intent, state.rbcCombat.intentTime = "Farming flowers", os.clock() end
 						getHumanoid():MoveTo(target)
+						if options.rbc and state.rbcCombat then state.rbcCombat:DrawPath(getRootPart().Position, target) end
 					else
 						nextMoveTime = os.clock() + 0.2
+						if state.rbcCombat then state.rbcCombat:KeepMoving(true) end
 					end
 				end
 			end
@@ -62842,8 +64315,8 @@ do
 						if not (not string.find(child.Name, "Button") or not child.Visible) then
 							local text = child.Text1.Text
 							local beeLevel = tonumber(string.match(text, "%d+")) or 1
-							local isGifted = string.find(text, "★", 1, true) ~= nil
-							local beeName = string.gsub(string.gsub(string.gsub(text, "★ ", ""), " %(Lvl %d+%)", ""), " Bee", "")
+							local isGifted = string.find(text, "â˜…", 1, true) ~= nil
+							local beeName = string.gsub(string.gsub(string.gsub(text, "â˜… ", ""), " %(Lvl %d+%)", ""), " Bee", "")
 							local v138 = rbc[string.lower(cfg.rbc.preset) .. "bees"][beeName]
 							local hasBeequip = string.find(child.Text2.Text, "Beequip: None") == nil
 							local hasMutation = string.find(child.Text2.Text, "Mutation: None") == nil
@@ -65460,6 +66933,10 @@ do
 				end
 
 				local n, O = pcall(function()
+					if state.bluePlaybook then pcall(function() state.bluePlaybook:Evaluate(false) end) end
+					if state.hiveProgression and (state.hiveProgression.treasureQueued or not (state.amuletProgression and state.amuletProgression:Step())) then
+						state.hiveProgression:Step()
+					end
 					if cfg.rbc.enabled then
 						rbcAmuletCheck()
 					end
@@ -65582,6 +67059,2009 @@ threads:Add("antistuck", function()
 	end
 end)
 
+    do
+        local builder = {status = "Create a route or continue using your existing route."}
+        state.routeBuilder = builder
+        local fruitFields = {
+        Strawberry = {"Strawberry Field", "Rose Field", "Mushroom Field"},
+        Blueberry = {"Pine Tree Forest", "Bamboo Field", "Blue Flower Field"},
+        SunflowerSeed = {"Sunflower Field"},
+        Pineapple = {"Pineapple Patch"},
+        }
+        function builder:Config()
+            local config = cfg.toys.routebuilder
+            if type(config) ~= "table" then config = {}; cfg.toys.routebuilder = config end
+            if type(config.steps) ~= "table" then config.steps = {} end
+            config.enabled = config.enabled == true
+            return config
+        end
+        function builder:Status(message)
+            self.status = message
+            if self.statusLabel and self.statusLabel.Parent then self.statusLabel.Text = ui.Tr(message) end
+        end
+        function builder:Import(value)
+            if type(value) ~= "table" or type(value.steps) ~= "table" or #value.steps > 200 then
+                return false, "Expected an ordered route with at most 200 steps."
+            end
+            local config = {enabled = value.enabled == true, steps = {}}
+            for _, step in ipairs(value.steps) do
+                if type(step) ~= "table" then return false, "Invalid route step." end
+                if step.Kind == "Bees" then
+                    local count = tonumber(step.Count)
+                    if not count or count ~= count or count < 1 or count > 50 then return false, "Bee targets must be 1â€“50." end
+                    table.insert(config.steps, {Kind = "Bees", Count = math.floor(count), Enabled = step.Enabled ~= false})
+                elseif step.Kind == "Gear" and type(step.Item) == "string" and self:Package(step.Item) then
+                    table.insert(config.steps, {Kind = "Gear", Item = step.Item, Enabled = step.Enabled ~= false,
+                    Craft = step.Craft == true, Tickets = step.Tickets == true})
+                else
+                    return false, "The route contains an unknown gear item or step."
+                end
+            end
+            cfg.toys.routebuilder = config
+            self.farmField, self.activeStep = nil, nil
+            remoteData.time = nil
+            saveConfig()
+            if self.Render then self.Render() end
+            return true
+        end
+        function builder:Package(item)
+            for group, names in pairs(remoteData.items) do
+                if table.find(names, item) then
+                    local category = remoteData:ResolveCategory(group, item)
+                    return {Category = category, Type = item, Amount = category == "Eggs" and 1 or nil}, names, group
+                end
+            end
+        end
+        function builder:Complete(step, data, bees)
+            if step.Kind == "Bees" then return bees >= math.clamp(tonumber(step.Count) or 25, 1, 50) end
+            local package, family, group = self:Package(step.Item)
+            if not package then return false end
+            if package.Category == "Eggs" then
+                local totals = data.Totals or {}
+                return ((data.Eggs or {})[step.Item] or 0) > 0
+                or (((totals.Purchases or {}).Eggs or {})[step.Item] or 0) > 0
+                or ((totals.EggsReceived or {})[step.Item] or 0) > 0
+            end
+            local keys = group == "backpacks" and { "Backpacks", "Accessories" } or { package.Category == "Accessory" and "Accessories" or package.Category .. "s" }
+            local desired = table.find(family, step.Item)
+            local coloredGear = remoteData.gearLanes or {}
+            local endgame = remoteData.endgameTools or {}
+            for _, key in ipairs(keys) do
+                for _, name in pairs(data[key] or {}) do
+                    local owned = table.find(family, name)
+                    local sameLane = not coloredGear[step.Item] or coloredGear[name] == coloredGear[step.Item]
+                    local sameTool = not endgame[step.Item] or name == step.Item
+                    if owned and owned >= desired and sameLane and sameTool then return true end
+                end
+            end
+            return false
+        end
+        function builder:DetectRoute()
+            local data = gameApi:Cache()
+            if type(data) ~= "table" or type(data.Honeycomb) ~= "table" then
+                return false, "Hive data is not available yet."
+            end
+            local counts = {Blue = 0, Red = 0, White = 0}
+            local bees = 0
+            local colors = state.hiveProgression and state.hiveProgression.colors or {}
+            for _, column in pairs(data.Honeycomb) do
+                for _, bee in pairs(column) do
+                    bees += 1
+                    local color = colors[bee.Type] or "White"
+                    counts[color] += 1
+                end
+            end
+            local color = "Mixed"
+            if cfg.progression and cfg.progression.prefercolor then
+                color = cfg.progression.color
+            elseif bees >= 25 then
+                for _, candidate in ipairs({"Blue", "Red"}) do
+                    if counts[candidate] >= bees * 0.6 then color = candidate end
+                end
+            end
+            local mask = color == "Red" and "Fire Mask" or "Bubble Mask"
+            local finalMask = color == "Red" and "Demon Mask" or "Diamond Mask"
+            local stages = {
+            {bees = 5, gear = {"Backpack", "Magnet", "Belt Pocket", "Basic Boots"}},
+            {bees = 10, gear = {"Canister", "Vacuum", "Compressor", "Super-Scooper", "Helmet"}},
+            {bees = 15, gear = {"Port-O-Hive", "Electro-Magnet", "Honey Dipper", "Hiking Boots", "Belt Bag", "Basic Sprinkler", "Parachute"}},
+            {bees = 25, gear = {"Beekeeper's Mask", "Beekeeper's Boots", "Mondo Belt Bag", "Silver Soakers", "Glider"}},
+            {bees = 30, gear = {"Porcelain Dipper", "Porcelain Port-O-Hive", "Elite Blue Guard", "Elite Red Guard", mask}},
+            {bees = 35, gear = {"Honeycomb Belt", "Golden Gushers", "Petal Belt"}},
+            {bees = 40, gear = {finalMask, "Diamond Drenchers", "Coconut Canister", "Coconut Clogs"}},
+            {bees = 45, gear = {"The Supreme Saturator", "Gummy Boots", "Coconut Belt"}},
+            {bees = 50, gear = color == "Blue" and {"Tide Popper"} or color == "Red" and {"Dark Scythe"}
+            or color == "White" and {"Gummyballer"} or {}},
+            }
+            local steps, seen = {}, {}
+            for _, stage in ipairs(stages) do
+                if stage.bees > bees then table.insert(steps, {Kind = "Bees", Count = stage.bees}) end
+                local candidates = {}
+                for index, item in ipairs(stage.gear) do
+                    local step = {Kind = "Gear", Item = item, Craft = true, Tickets = false}
+                    local package = self:Package(item)
+                    if package and not seen[item] and not self:Complete(step, data, bees) then
+                        seen[item] = true
+                        local affordable = gameApi:CanBuy(data, nil, package)
+                        table.insert(candidates, {step = step, priority = affordable and 0 or 1, index = index})
+                    end
+                end
+                table.sort(candidates, function(a, b)
+                    if a.priority ~= b.priority then return a.priority < b.priority end
+                    return a.index < b.index
+                end)
+                for _, candidate in ipairs(candidates) do table.insert(steps, candidate.step) end
+            end
+            local accepted, message = self:Import({enabled = true, steps = steps})
+            if not accepted then return false, message end
+            self:Status("Detected " .. color .. " progression Â· " .. bees .. " bees Â· " .. #steps .. " remaining steps")
+            return true, "Detected " .. #steps .. " editable steps for your " .. string.lower(color) .. " hive. Tickets are off."
+        end
+        function builder:Route(progression)
+            local config = self:Config()
+            if not config.enabled then
+                self.farmField = nil
+                if cfg.progression and cfg.progression.autoplaybook and cfg.progression.targetbuild == "Blue" and cfg.progression.pbpurchase then
+                    return progression.blueRoute
+                end
+                return cfg.toys.route or progression.default
+            end
+            local data = gameApi:Cache()
+            local bees = 0
+            for _, column in pairs(data.Honeycomb or {}) do for _ in pairs(column) do bees += 1 end end
+            self.farmField = nil
+            for index, step in ipairs(config.steps) do
+                if step.Enabled ~= false and not self:Complete(step, data, bees) then
+                    if self.activeStep ~= index then
+                        self.activeStep = index
+                        if self.Render then task.defer(self.Render) end
+                    end
+                    self:Status("Step " .. index .. " Â· " .. (step.Kind == "Bees" and ("Reach " .. tostring(step.Count) .. " bees") or tostring(step.Item)))
+                    if step.Kind == "Bees" then return {{Type = "Bees", Data = math.clamp(tonumber(step.Count) or 25, 1, 50)}} end
+                    return {
+                    {Type = "Bees", Data = bees},
+                    {Type = "Purchase", Data = {step.Item}, Craft = step.Craft == true, BlenderTickets = step.Tickets == true},
+                    }
+                end
+            end
+            if self.activeStep then
+                self.activeStep = nil
+                if self.Render then task.defer(self.Render) end
+            end
+            self:Status(#config.steps == 0 and "Add a gear or bee step to begin." or "Route complete.")
+            return {{Type = "Bees", Data = bees}}
+        end
+        function builder:Plan(item, amount, stock, visiting, depth)
+            if depth > 12 or visiting[item] then return {kind = "wait", item = item, count = amount} end
+            if item == "RoyalJelly" then return {kind = "buy", item = "RoyalJelly", count = amount} end
+            if fruitFields[item] then return {kind = "farm", item = item, count = amount} end
+            if not locations.blender[item] then return {kind = "wait", item = item, count = amount} end
+            local ok, recipe = pcall(secureCall, gameApi.Blender, item)
+            if not ok or type(recipe) ~= "table" or type(recipe.Ingredients) ~= "table" then
+                return {kind = "wait", item = item, count = amount}
+            end
+            visiting[item] = true
+            local missing = {}
+            for _, ingredient in ipairs(recipe.Ingredients) do
+                local needed = ingredient.Amount * amount
+                if ingredient.Category == "Eggs" then
+                    local available = stock[ingredient.Type] or 0
+                    stock[ingredient.Type] = math.max(0, available - needed)
+                    if available < needed then
+                        table.insert(missing, self:Plan(ingredient.Type, needed - available, stock, visiting, depth + 1))
+                    end
+                elseif not secureCall(gameApi.ItemPackages.PlayerHas, {
+                    Category = ingredient.Category, Type = ingredient.Type, Amount = needed,
+                    }, gameApi:Cache()) then
+                    table.insert(missing, {kind = "wait", item = ingredient.Type or ingredient.Category, count = needed})
+                end
+            end
+            visiting[item] = nil
+            if #missing == 0 then return {kind = "craft", item = item, count = amount} end
+            for _, action in ipairs(missing) do if action.kind == "craft" then return action end end
+            for _, action in ipairs(missing) do if action.kind == "buy" then return action end end
+            for _, action in ipairs(missing) do if action.kind == "farm" then return action end end
+            return missing[1]
+        end
+        function builder:CraftMissing(item, amount, tickets, label)
+            local data = gameApi:Cache()
+            if data.BlenderState then
+                self.farmField = nil
+                self:Status("Blender Â· " .. tostring(data.BlenderState.Recipe))
+                useBlender(data.BlenderState.Recipe, data.BlenderState.Count, tickets, label .. ":")
+                return
+            end
+            local stock = {}
+            for name, count in pairs(data.Eggs or {}) do stock[name] = count end
+            local action = self:Plan(item, math.max(1, math.ceil(amount)), stock, {}, 0)
+            if action.kind == "craft" then
+                self.farmField = nil
+                self:Status("Crafting " .. action.count .. " " .. action.item .. " for " .. label)
+                useBlender(action.item, action.count, tickets, label .. ":")
+            elseif action.kind == "buy" and action.item == "RoyalJelly" then
+                self.farmField = nil
+                local deficit = math.max(1, math.ceil(action.count or 1))
+                if state.bluePlaybook and state.bluePlaybook:IsHoneyLocked(data) then
+                    self:Status("Waiting for " .. deficit .. " RoyalJelly (Honey locked) for " .. label)
+                    return
+                end
+                self:Status("Buying " .. deficit .. " RoyalJelly for " .. label)
+                if state.hiveProgression then
+                    state.hiveProgression:BuyItem("RoyalJelly", deficit, false)
+                end
+            elseif action.kind == "farm" then
+                for _, field in ipairs(fruitFields[action.item]) do
+                    if availableFields[field] then self.farmField = field; break end
+                end
+                self:Status(self.farmField and ("Farming " .. self.farmField .. " Â· need " .. action.count .. " " .. action.item)
+                or ("Unlock a field for " .. action.item))
+            else
+                self.farmField = nil
+                self:Status("Waiting for " .. action.count .. " " .. tostring(action.item) .. " for " .. label)
+            end
+        end
+        function builder:CraftQueue(queue)
+            local data = gameApi:Cache()
+            local chosen, best = nil, 0
+            for _, target in ipairs(queue) do
+                local amount = math.max(0, target.Cost.Amount - ((data.Eggs or {})[target.Cost.Type] or 0))
+                if amount > 0 then
+                    local stock = {}
+                    for name, count in pairs(data.Eggs or {}) do stock[name] = count end
+                    local plan = self:Plan(target.Cost.Type, amount, stock, {}, 0)
+                    local score = plan.kind == "craft" and 4 or plan.kind == "buy" and 3 or plan.kind == "farm" and 2 or 1
+                    if score > best then chosen, best = target, score end
+                end
+            end
+            if chosen then
+                self:CraftMissing(chosen.Cost.Type, chosen.Cost.Amount - ((data.Eggs or {})[chosen.Cost.Type] or 0), chosen.Tickets, chosen.Item)
+            end
+        end
+        function remoteData:Route()
+            return builder:Route(self)
+        end
+    end
+    do
+        local progression = {status = "Enable amulet progression to check your next available amulet."}
+        state.amuletProgression = progression
+        local tiers = {"Bronze", "Silver", "Gold", "Diamond", "Supreme"}
+        function progression:Status(message)
+            self.status = message
+            if self.label and self.label.Parent then self.label.Text = ui.Tr(message) end
+        end
+        function progression:SetEnabled(enabled)
+            cfg.progression.amuletprogression = enabled == true
+            self.nextCheck = nil
+            if enabled then
+                local config = cfg.progression
+                if not config.amuletant and not config.amuletmoon and not config.amuletstar then
+                    for _, key in ipairs({"amuletant", "amuletmoon", "amuletstar"}) do
+                        config[key] = true
+                        if self.switches and self.switches[key] then self.switches[key].Set(true) end
+                    end
+                    saveConfig()
+                end
+                self:Status(state.stop and "Stopped. Resume the macro to check amulets." or "Checking selected amulets...")
+            else
+                self:Status("Amulet progression is off.")
+            end
+        end
+        function progression:Ledger()
+            if self.ledger then return self.ledger end
+            self.path = "atlas/progression-amulets-" .. tostring(localPlayer.UserId) .. ".json"
+            local record = configStore:Read(self.path)
+            self.ledger = type(record) == "table" and record or {}
+            if type(self.ledger.star) ~= "table" then self.ledger.star = {} end
+            local pending = self.ledger.pending
+            if pending and (type(pending) ~= "table" or type(pending.started) ~= "number"
+                or type(pending.expected) ~= "string" or not (pending.kind == "Ant" or pending.kind == "Moon"
+            or pending.kind == "Star" and table.find(tiers, pending.tier))) then self.ledger.pending = nil end
+            return self.ledger
+        end
+        function progression:Save()
+            local ledger = self:Ledger()
+            local ok = pcall(function() configStore:Write(self.path, ledger) end)
+            if not ok then self:Status("Amulet history could not be saved; generation paused.") end
+            return ok
+        end
+        function progression:StarRank(amulet)
+            local name = type(amulet) == "table" and amulet.Type or ""
+            for rank, tier in ipairs(tiers) do
+                if name == tier .. " Star Amulet" then return rank end
+            end
+            return 0
+        end
+        function progression:Sync(data)
+            local ledger = self:Ledger()
+            local owned = data.Amulets or {}
+            local rank = self:StarRank(owned.Star)
+            local changed = false
+            for i = 1, rank do
+                if not ledger.star[tiers[i]] then ledger.star[tiers[i]] = true; changed = true end
+            end
+            local pending = ledger.pending
+            local confirmed = pending and (pending.kind == "Star" and rank >= (table.find(tiers, pending.tier) or 99)
+            or pending.kind == "Moon" and owned.Moon ~= nil or pending.kind == "Ant" and owned.Ant ~= nil)
+            if confirmed then
+                ledger.pending = nil
+                changed = true
+                self:Status("Equipped " .. pending.expected .. "; progression resumed.")
+            end
+            if changed then self:Save() end
+            return rank
+        end
+        function progression:Ready(toy, data)
+            if not toy or not toy:FindFirstChild("Platform") then return false, "Generator is not available yet." end
+            local amount = toy:FindFirstChild("CostAmount")
+            local category = toy:FindFirstChild("CostCategory")
+            local item = toy:FindFirstChild("CostType")
+            local count = amount and tonumber(amount.Value)
+            if not count or count < 0 then return false, "Waiting for generator requirements." end
+            if category and category.Value == "Honey" then
+                if localPlayer.CoreStats.Honey.Value < count then return false, "Need " .. count .. " Honey; farming continues." end
+            elseif item then
+                if ((data.Eggs or {})[item.Value] or 0) < count then return false, "Need " .. count .. " " .. item.Value .. "; farming continues." end
+            else
+                return false, "Waiting for generator requirements."
+            end
+            local ok, text, color = pcall(secureCall, gameApi.ToysText, localPlayer, toy)
+            if not ok or not text then return false, "Generator information is not available yet." end
+            if color == "Red" then return false, text end
+            return true
+        end
+        function progression:Next(data, bees)
+            local config, owned = cfg.progression, data.Amulets or {}
+            local toys = workspace:FindFirstChild("Toys")
+            if not toys then self.blocker = "Waiting for the amulet generators to load."; return nil end
+            self.blocker = nil
+            local rank = self:Sync(data)
+            local ledger = self:Ledger()
+            if config.amuletstar == true then
+                for i = rank + 1, #tiers do
+                    local tier = tiers[i]
+                    if not ledger.star[tier] then
+                        local name = tier .. " Star Amulet Generator"
+                        local toy = toys:FindFirstChild(name)
+                        local ready, reason = self:Ready(toy, data)
+                        if ready then return {kind = "Star", tier = tier, expected = tier .. " Star Amulet", toy = toy, name = name} end
+                        self.blocker = "Star: " .. reason
+                        break
+                    end
+                end
+            end
+            if config.amuletmoon == true and not owned.Moon then
+                local name = "Moon Amulet Generator"
+                local toy = toys:FindFirstChild(name)
+                if self:Ready(toy, data) then return {kind = "Moon", expected = "Moon Amulet", toy = toy, name = name} end
+                self.blocker = self.blocker or "Moon: waiting for 100 Moon Charms and generator access."
+            end
+            if config.amuletant == true and bees >= 20 and not owned.Ant then
+                local toy = toys:FindFirstChild("Ant Challenge")
+                local busy = toy and toy:FindFirstChild("Busy")
+                if (not busy or not busy.Value) and self:Ready(toy, data) then
+                    return {kind = "Ant", expected = "Ant Amulet", toy = toy, name = "Ant Challenge"}
+                end
+                self.blocker = self.blocker or "Ant: waiting for an Ant Pass and a free challenge."
+            end
+            if config.amuletant == true and bees < 20 and not owned.Ant then self.blocker = self.blocker or "Ant: unlocks at 20 bees." end
+        end
+        function progression:TryAccept()
+            if state.stop or cfg.progression.amuletprogression ~= true then return false end
+            local pending = self:Ledger().pending
+            if not pending then return false end
+            local playerGui = localPlayer:FindFirstChild("PlayerGui")
+            local screen = playerGui and playerGui:FindFirstChild("ScreenGui")
+            if not screen then return false end
+            local popup = screen:FindFirstChild("RewardsPopUp")
+            local frame = popup and popup:FindFirstChild("AmuletFrame")
+            local title = frame and frame:FindFirstChild("Title")
+            local question = screen:FindFirstChild("QuestionBox")
+            local matching = popup and popup.Visible and title and string.find(title.Text, pending.expected, 1, true)
+            local confirming = pending.popupSeenAt and os.time() - pending.popupSeenAt <= 10 and question and question.Visible
+            if not matching and not confirming then return false end
+            if os.clock() < (self.nextAcceptAt or 0) then return true end
+            self.nextAcceptAt = os.clock() + 0.25
+            if confirming then
+                input:pressButton(question.Box.YesButton, true, true)
+            else
+                if not pending.popupSeenAt or os.time() - pending.popupSeenAt > 10 then
+                    pending.popupSeenAt = os.time()
+                    self:Save()
+                end
+                input:pressButton(popup.YesButton, true, true)
+            end
+            gameApi:CacheUpdate()
+            self:Sync(gameApi:Cache())
+            return true
+        end
+        function progression:Step()
+            if cfg.progression.amuletprogression ~= true or self.busy then return false end
+            if state.stop then self:Status("Stopped. Resume the macro to check amulets."); return false end
+            if cfg.rbc.enabled then self:Status("Amulet progression is paused while RBC is enabled."); return false end
+            if state.fasttween or state.hiveProgression and state.hiveProgression.busy then return false end
+            if threads:Get("Auto Star Amulet") or threads:Get("Auto Moon Amulet") then
+                self:Status("Waiting for the active amulet roller to finish.")
+                return false
+            end
+            if self:TryAccept() then return true end
+            if os.clock() < (self.nextCheck or 0) then return false end
+            self.nextCheck = os.clock() + 5
+            local data = gameApi:Cache()
+            if type(data) ~= "table" then self:Status("Waiting for player data; farming continues."); return false end
+            self:Sync(data)
+            local ledger = self:Ledger()
+            if ledger.pending then
+                local pending = ledger.pending
+                if pending.kind == "Ant" and os.time() - pending.started > 360 then
+                    ledger.pending = nil
+                    self:Save()
+                else
+                    self:Status("Waiting for " .. pending.expected .. " confirmation.")
+                end
+                return false
+            end
+            local bees = 0
+            for _, column in pairs(data.Honeycomb or {}) do for _ in pairs(column) do bees += 1 end end
+            local action = self:Next(data, bees)
+            if not action then
+                self:Status(self.blocker or (not cfg.progression.amuletant and not cfg.progression.amuletmoon and not cfg.progression.amuletstar
+                and "Select an amulet type to progress." or "Selected amulets are up to date; farming can continue."))
+                return false
+            end
+            self.busy = true
+            self.worker = coroutine.running()
+            local acted = false
+            local ok, err = pcall(function()
+                goTo(action.toy.Platform.Position, action.name)
+                if state.stop or cfg.progression.amuletprogression ~= true then return end
+                if distanceTo(action.toy.Platform.Position, true) > 12 then return end
+                gameApi:CacheUpdate()
+                local ready, reason = self:Ready(action.toy, gameApi:Cache())
+                if not ready then self:Status(reason); return end
+                local pending = {kind = action.kind, tier = action.tier, expected = action.expected, started = os.time()}
+                ledger.pending = pending
+                if action.kind == "Star" then ledger.star[action.tier] = true end
+                if not self:Save() then
+                    ledger.pending = nil
+                    if action.kind == "Star" then ledger.star[action.tier] = nil end
+                    return
+                end
+                self:Status("Obtaining " .. action.expected)
+                acted = true
+                if action.kind == "Ant" then
+                    inventory.time["Ant Pass"] = nil
+                    doAntChallenge()
+                else
+                    secureCall(gameApi.Toys, localPlayer, action.toy)
+                    if action.tier == "Supreme" and localPlayer.CoreStats.Honey.Value > 5e11 then input:questionBox(false, 2) end
+                    self:TryAccept()
+                end
+                gameApi:CacheUpdate()
+                self:Sync(gameApi:Cache())
+                self:TryAccept()
+            end)
+            self.busy, self.worker = false, nil
+            if not ok and err ~= "return" then logger.warn("Amulet progression", err) end
+            return acted
+        end
+    end
+    do
+        local p={spentJelly=0,spentTreats=0,spentClouds=0,spentBeans=0}
+        state.hiveProgression=p
+        p.types={"Basic","Bomber","Brave","Bumble","Cool","Hasty","Looker","Rad","Rascal","Stubborn","Bubble","Bucko","Commander","Demo","Exhausted","Fire","Frosty","Honey","Rage","Riley","Shocked","Baby","Carpenter","Demon","Diamond","Lion","Music","Ninja","Shy","Buoyant","Fuzzy","Precise","Spicy","Tadpole","Vector","Bear","Cobalt","Crimson","Digital","Festive","Gummy","Photon","Puppy","Tabby","Vicious","Windy"}
+        p.mythics={Buoyant=true,Fuzzy=true,Precise=true,Spicy=true,Tadpole=true,Vector=true}
+        p.events={Bear=true,Cobalt=true,Crimson=true,Digital=true,Festive=true,Gummy=true,Photon=true,Puppy=true,Tabby=true,Vicious=true,Windy=true}
+        p.colors={Bumble="Blue",Cool="Blue",Bubble="Blue",Bucko="Blue",Frosty="Blue",Diamond="Blue",Ninja="Blue",Buoyant="Blue",Tadpole="Blue",Cobalt="Blue",Vicious="Blue",Rad="Red",Rascal="Red",Fire="Red",Rage="Red",Riley="Red",Demon="Red",Shy="Red",Precise="Red",Spicy="Red",Crimson="Red",Festive="Red"}
+        p.rollableBelowLeg={"Bomber","Brave","Bumble","Cool","Hasty","Looker","Rad","Rascal","Stubborn","Bubble","Bucko","Commander","Demo","Exhausted","Fire","Frosty","Honey","Rage","Riley","Shocked","Baby","Carpenter","Demon","Diamond","Lion","Music","Ninja","Shy"}
+        p.rollableSet={};for _,k in ipairs(p.rollableBelowLeg) do p.rollableSet[k]=true end
+        p.allBelowLeg={"Basic"};for _,k in ipairs(p.rollableBelowLeg) do table.insert(p.allBelowLeg,k) end
+        p.starTreatOrder={"Tabby","Festive","Vicious","Gummy","Cobalt"}
+        p.blueFinalTargets={
+        Basic={total=1,needGifted=true},Looker={total=1,needGifted=true},Stubborn={total=1,needGifted=true},Commander={total=1,needGifted=true},
+        Bumble={total=1,needGifted=true},Cool={total=1,needGifted=true},Bubble={total=1,needGifted=true},Bucko={total=1,needGifted=true},Frosty={total=1,needGifted=true},
+        Music={total=4,needGifted=true},Ninja={total=1,needGifted=false},Diamond={total=1,needGifted=true},
+        Buoyant={total=20,needGifted=false},Tadpole={total=10,needGifted=false},
+        Tabby={total=1,needGifted=true},Festive={total=1,needGifted=true},Vicious={total=1,needGifted=true},Gummy={total=1,needGifted=true},
+        Fuzzy={total=1,needGifted=true},
+        }
+        function p:HasDiamondMask(data)
+            local d=data or gameApi:Cache()
+            for _,acc in pairs((d and d.Accessories) or {}) do if acc=="Diamond Mask" then return true end end
+            return false
+        end
+        function p:HasBlueSSA(data)
+            local d=data or gameApi:Cache()
+            local star=d and d.Amulets and d.Amulets.Star
+            if type(star)~="table" or star.Type~="Supreme Star Amulet" then return false end
+            local ok,desc=pcall(secureCall,gameApi.Amulets,star)
+            if not ok or type(desc)~="string" then return false end
+            return string.find(desc,"Passive: Pop Star",1,true)~=nil and string.find(desc,"Blue Pollen",1,true)~=nil and string.find(desc,"Convert Rate",1,true)~=nil
+        end
+        function p:ConfigureBlueSSA()
+            if not state.amulets then
+                pcall(function() state.amulets=HttpService:JSONDecode(game:HttpGet(getUrl("amulets.json"))) end)
+            end
+            cfg.amulet.star3="Supreme"
+            local ssaData=state.amulets and state.amulets["Supreme Star Amulet"]
+            if type(ssaData)=="table" then
+                local star4={}
+                local function suffix(statText,op)
+                    if string.find(statText,"+Passive:") then return "+Passive:" end
+                    if string.find(statText,"-%d*%%") then return "-%" end
+                    if string.find(statText,"%%") then return "+%" end
+                    return op=="Mul" and "x" or "+"
+                end
+                for i,pool in ipairs(ssaData) do
+                    local pKey="P"..i
+                    local entries=pool.Pool or {pool}
+                    for _,entry in ipairs(entries) do
+                        if type(entry.Desc)=="string" then
+                            local tail=string.match(entry.Desc,"%s(.+)")
+                            if tail then
+                                local k=suffix(entry.Desc,entry.Op).." "..tail
+                                if string.find(k,"Pop Star",1,true) then
+                                    star4[pKey]=star4[pKey] or {}
+                                    star4[pKey][k]={true,true,nil}
+                                elseif string.find(k,"Blue Pollen",1,true) or string.find(k,"Convert Rate",1,true) then
+                                    star4[pKey]=star4[pKey] or {}
+                                    star4[pKey][k]={true,true,(type(entry.Value)=="table" and entry.Value[1]) or 0}
+                                end
+                            end
+                        end
+                    end
+                end
+                cfg.amulet.star4=star4
+            else
+                cfg.amulet.star4={
+                P1={["+Passive: Pop Star"]={true,true,nil}},
+                P2={["+% Blue Pollen"]={true,true,0},["x Convert Rate"]={true,true,1}},
+                }
+            end
+            saveConfig()
+        end
+        function p:CountBelowLegGifted(cells)
+            local gifted,normal=self:Counts(cells)
+            local missing28={}
+            for _,kind in ipairs(self.rollableBelowLeg) do
+                if (gifted[kind] or 0)<1 then table.insert(missing28,kind) end
+            end
+            local hasBasic=(gifted.Basic or 0)>=1
+            local giftedMythics=0
+            for kind in pairs(self.mythics) do if (gifted[kind] or 0)>=1 then giftedMythics+=1 end end
+            return missing28,hasBasic,giftedMythics,gifted,normal
+        end
+        function p:ApplySelectedCounts(key,selection,value)
+            local count=0
+            for kind,selected in pairs(selection or {}) do
+                if selected and table.find(self.types,kind) then
+                    cfg.progression[key][kind]=math.clamp(math.floor(tonumber(value) or 0),0,key=="prioritylevels" and 25 or 50)
+                    count+=1
+                end
+            end
+            return count
+        end
+        function p:ViciousLevelAllowed(level)
+            local c=(cfg.combat and cfg.combat.killvicious) and cfg.combat or (cfg.progression.vicious and cfg.progression or cfg.combat)
+            local low,high=tonumber(c.viciousmin) or 1,tonumber(c.viciousmax) or 12
+            return type(level)=="number" and level>=math.min(low,high) and level<=math.max(low,high)
+        end
+        function p:Gifted(bee)
+            return bee and type(bee.Traits)=="table" and table.find(bee.Traits,"Gifted")~=nil
+        end
+        function p:Cells(honeycomb)
+            local result={}
+            for x=1,5 do for y=1,10 do
+                    local bee=honeycomb and honeycomb["x"..x] and honeycomb["x"..x]["y"..y]
+                    if type(bee)=="table" and type(bee.Type)=="string" then table.insert(result,{x=x,y=y,id=x..","..y,bee=bee}) end
+                end end
+            return result
+        end
+        function p:Counts(cells)
+            local gifted,normal={},{}
+            for _,cell in ipairs(cells) do local counts=self:Gifted(cell.bee) and gifted or normal;counts[cell.bee.Type]=(counts[cell.bee.Type] or 0)+1 end
+            return gifted,normal
+        end
+        function p:Quota(kind,gifted)
+            local c=cfg.progression
+            local configured=(gifted and c.giftedcounts or c.ungiftedcounts)[kind]
+            if configured~=nil then return math.clamp(tonumber(configured) or 0,0,50) end
+            if gifted then return 1 end
+            if c.prefercolor and c.color=="Blue" and c.keepblue and (kind=="Frosty" or kind=="Bubble") then return 4 end
+            if c.prefercolor and (self.colors[kind] or "White")==c.color then return 1 end
+            return 0
+        end
+        function p:Protected(bee)
+            return self.mythics[bee.Type] or self.events[bee.Type] or self:Gifted(bee)
+        end
+        function p:Replacement(cells)
+            local _,normal=self:Counts(cells)
+            for _,cell in ipairs(cells) do
+                if not self:Protected(cell.bee) and (normal[cell.bee.Type] or 0)>self:Quota(cell.bee.Type,false) then return cell end
+            end
+        end
+        function p:NeedsColor(cells)
+            local gifted,normal=self:Counts(cells)
+            for _,kind in ipairs(self.types) do
+                if not self.events[kind] and not self.mythics[kind] and (self.colors[kind] or "White")==cfg.progression.color then
+                    if (gifted[kind] or 0)<self:Quota(kind,true) or (normal[kind] or 0)<self:Quota(kind,false) then return true end
+                end
+            end
+            return false
+        end
+        function p:LevelTarget(cell,cells)
+            local c=cfg.progression
+            local target=c.autolevel and c.level or 1
+            if c.catchup and self.newCells and self.newCells[cell.id] then
+                for _,other in ipairs(cells) do if other.id~=cell.id then target=math.max(target,other.bee.Lvl or 1) end end
+            end
+            if c.autolevel then target=math.max(target,tonumber(c.prioritylevels[cell.bee.Type]) or 1,tonumber(c.celllevels[cell.id]) or 1) end
+            return math.clamp(target,1,25)
+        end
+        function p:FeedCandidate(cells)
+            local best,score
+            for _,cell in ipairs(cells) do
+                local goal=self:LevelTarget(cell,cells)
+                if (cell.bee.Lvl or 1)<goal then
+                    local priority=(cfg.progression.prioritytypes[cell.bee.Type] and 1000 or 0)+(cfg.progression.levelcolor and (self.colors[cell.bee.Type] or "White")==cfg.progression.color and 100 or 0)-(cell.bee.Lvl or 1)
+                    if not score or priority>score then best,score=cell,priority end
+                end
+            end
+            return best
+        end
+        function p:TreatsNeeded(cells,bondTable)
+            local needed=0
+            for _,cell in ipairs(cells) do
+                local target=self:LevelTarget(cell,cells)
+                if (cell.bee.Lvl or 1)<target then
+                    local required=self:BondForLevel(target,bondTable)
+                    if not required then return nil end
+                    needed+=math.max(0,math.ceil((required-(cell.bee.Bond or 0))/(self.treatBond or 10)))
+                end
+            end
+            return math.min(needed,math.max(0,cfg.progression.treatbudget-self.spentTreats))
+        end
+        function p:BondForLevel(level,bondTable)
+            local total=0
+            for i=1,level-1 do if not bondTable[i] then return nil end;total+=bondTable[i] end
+            return total
+        end
+        function p:AffordableAmount(limit,quote,honey)
+            local low,high=0,1
+            limit=math.clamp(math.floor(limit),0,9007199254740991)
+            while high<=limit do
+                local cost=quote(high)
+                if not cost or cost>honey then break end
+                low=high
+                if high==limit then return low end
+                high=math.min(limit,high*2)
+            end
+            high=math.min(limit,high-1)
+            while low<high do
+                local mid=low+math.ceil((high-low)/2)
+                local cost=quote(mid)
+                if cost and cost<=honey then low=mid else high=mid-1 end
+            end
+            return low
+        end
+    end
+    do
+        local p=state.hiveProgression
+        function p:Status(message)
+            if state.dev then state.dev:Record("Progression",message) end
+            self.message=message
+            if self.statusLabel then self.statusLabel.Text=ui.Tr(message) end
+        end
+        function p:Observe()
+            local cells=self:Cells(gameApi:Cache("Honeycomb"))
+            cache.progressionAccounts=cache.progressionAccounts or {}
+            local key=tostring(localPlayer.UserId)
+            cache.progressionAccounts[key]=cache.progressionAccounts[key] or {gifted={},locked={}}
+            self.account=cache.progressionAccounts[key]
+            self.account.gifted=self.account.gifted or {}
+            local seen,changed={},false
+            local eggs=gameApi:Cache("Eggs") or {}
+            if (eggs.ViciousBee or 0)>0 and not self.account.viciousPurchased then self.account.viciousPurchased=true;changed=true end
+            self.newCells=self.account.catchup or self.newCells or {}
+            self.lastCells=self.lastCells or self.account.lastCells
+            for _,cell in ipairs(cells) do
+                seen[cell.id]=true
+                if cell.bee.Type=="Vicious" and not self.account.viciousPurchased then self.account.viciousPurchased=true;changed=true end
+                if self.lastCells and not self.lastCells[cell.id] then self.newCells[cell.id]=true;changed=true end
+                if self:Gifted(cell.bee) and not self.account.gifted[cell.bee.Type] then self.account.gifted[cell.bee.Type]=true;changed=true end
+            end
+            if self.lastCells then for id in pairs(self.lastCells) do if not seen[id] then changed=true;self.newCells[id]=nil end end else changed=true end
+            self.lastCells=seen;self.account.lastCells=seen;self.account.catchup=self.newCells
+            if changed then saveConfig(true) end
+            if self.giftedLabel then
+                local count=0;for _ in pairs(self.account.gifted) do count+=1 end
+                self.giftedCount=count
+                self.giftedLabel.Text=ui.Tr("Gifted types observed on this account: "..count.." / 40")
+            end
+            return cells
+        end
+        function p:AtHive()
+            if not state.hive then self:Status("Claim a hive first");return false end
+            local pos=localPlayer.SpawnPos.Value.Position
+            if distanceTo(pos,true)>9 then goTo(pos,"Progression: Hive") end
+            return not state.stop and distanceTo(pos,true)<=9
+        end
+        function p:CellAction(cell,item,amount,opts)
+            opts=opts or {}
+            local data=gameApi:Cache() or {}
+            local stock=data.Eggs or {}
+            if (stock[item] or 0)<amount then self:Status("Not enough "..item);return false end
+            if item=="DiamondEgg" and not self:HasDiamondMask(data) and (stock[item] or 0)-amount<5 then self:Status("Protecting 5 Diamond Eggs");return false end
+            if item=="StarEgg" and not opts.allowStarEgg then self:Status("Star Egg protected");return false end
+            if item=="RoyalJelly" and not opts.bypassBudget and (self.spentJelly>=cfg.progression.jellybudget or stock[item]<=cfg.progression.jellyreserve) then self:Status("Royal Jelly limit reached");return false end
+            if item=="Treat" and (amount>cfg.progression.treatbudget-self.spentTreats or amount>stock[item]-cfg.progression.treatreserve) then self:Status("Treat limit reached");return false end
+            if not self:AtHive() then return false end
+            local live=gameApi:Cache("Honeycomb")
+            local bee=live and live["x"..cell.x] and live["x"..cell.x]["y"..cell.y]
+            if item=="RoyalJelly" and (not bee or (not opts.allowProtected and self:Protected(bee))) then self:Status("Protected bee: skipped");return false end
+            local isFeed=(item=="Treat" or item=="StarTreat" or item=="Blueberry" or item=="Strawberry" or item=="SunflowerSeed" or item=="Pineapple" or item=="GingerbreadBear" or item=="AgedGingerbreadBear")
+            if item=="StarTreat" then
+                if not bee or self:Gifted(bee) then return false end
+            elseif item~="RoyalJelly" and not isFeed and not opts.allowOccupied and bee then
+                self:Status("Hatching requires an empty slot");return false
+            elseif item=="Treat" and not bee then
+                return false
+            end
+            local eggs=gameApi:Cache("Eggs") or {}
+            if (eggs[item] or 0)<amount then self:Status("Not enough "..item);return false end
+            if item=="Treat" and (amount>cfg.progression.treatbudget-self.spentTreats or amount>eggs[item]-cfg.progression.treatreserve) then return false end
+            if item=="RoyalJelly" then
+                if not opts.bypassBudget and (self.spentJelly>=cfg.progression.jellybudget or eggs[item]<=cfg.progression.jellyreserve) then self:Status("Royal Jelly limit reached");return false end
+                if not opts.skipSettingsReset then
+                    for _,setting in ipairs({"RollToLegendary","RollToMythic","RollToMutation","RollToGifted"}) do gameApi:Event("PlayerSettingsEvent",setting,false) end
+                end
+                self.spentJelly+=amount
+            elseif item=="Treat" then self.spentTreats+=amount end
+            local beforeBond=bee and bee.Bond
+            local remaining,ok,honeycomb,discovered,eggUses=gameApi:Event("ConstructHiveCellFromEgg",cell.x,cell.y,item,amount,false)
+            if not ok then self:Status("Game rejected "..item.."; retry delayed");self.nextAction=os.clock()+5;return false end
+            if item=="Treat" and type(beforeBond)=="number" then
+                local after=honeycomb and honeycomb["x"..cell.x] and honeycomb["x"..cell.x]["y"..cell.y]
+                local rate=after and type(after.Bond)=="number" and (after.Bond-beforeBond)/amount
+                if rate and rate>=1 and rate<=100 then self.treatBond=rate end
+            end
+            gameApi:CacheSet({"Eggs",item},remaining)
+            if type(honeycomb)=="table" then gameApi:CacheSet("Honeycomb",honeycomb) end
+            if discovered then gameApi:CacheSet("DiscoveredBees",discovered) end
+            if eggUses then gameApi:CacheSet({"Totals","EggUses"},eggUses) end
+            self:Status(item.." used at "..cell.id)
+            self:Observe()
+            return true
+        end
+        function p:Feed(cell,cells)
+            local c=cfg.progression
+            local eggs=gameApi:Cache("Eggs") or {}
+            local remaining=math.min(c.treatbudget-self.spentTreats,(eggs.Treat or 0)-c.treatreserve)
+            local required=self:BondForLevel((cell.bee.Lvl or 1)+1,questData.bond)
+            if not required or remaining<1 then self:Status("Treat limit reached");return false end
+            local amount=math.min(10000,remaining,math.max(1,math.ceil((required-(cell.bee.Bond or 0))/(self.treatBond or 10))))
+            if c.buytreats and not self.treatBond and not self.treatProbed then amount=1;self.treatProbed=true end
+            return self:CellAction(cell,"Treat",math.floor(amount))
+        end
+        function p:PurchasePending()
+            local pending=self.pendingPurchase
+            if not pending then return false end
+            if os.clock()<(pending.checkAt or 0) then return true end
+            pending.checkAt=os.clock()+5
+            gameApi:CacheUpdate()
+            local count=(gameApi:Cache("Eggs") or {})[pending.item] or 0
+            if count>pending.before then
+                self:Status("Purchased "..(count-pending.before).." "..pending.item)
+                self.pendingPurchase=nil
+                return false
+            end
+            pending.expires = pending.expires or os.clock() + 30
+            if os.clock() >= pending.expires then
+                self.pendingPurchase = nil
+                self.nextPurchase = os.clock() + 10
+                self:Status("Purchase was not confirmed; returning to farming before retry")
+                return false
+            end
+            self:Status("Waiting for "..pending.item.." purchase confirmation; no repeat purchase")
+            return true
+        end
+        function p:BuyItem(item,limit,requireFull)
+            if self.pendingPurchase or state.stop or cfg.rbc.enabled or limit<1 or os.clock()<(self.nextPurchase or 0) then return false end
+            local data=gameApi:Cache()
+            local function quote(amount)
+                local ok,costs=pcall(secureCall,gameApi.ItemPackages.GetCost,{Category="Eggs",Type=item,Amount=amount},data)
+                if not ok or type(costs)~="table" then return nil end
+                local total=0
+                for _,cost in ipairs(costs[1] and costs or {costs}) do
+                    if cost.Category~="Honey" or type(cost.Amount)~="number" or cost.Amount~=cost.Amount or cost.Amount<0 or cost.Amount==math.huge then return nil end
+                    total+=cost.Amount
+                end
+                return total>0 and total<math.huge and total or nil
+            end
+            local amount=self:AffordableAmount(limit,quote,localPlayer.CoreStats.Honey.Value)
+            if requireFull and amount<limit then self:Status("Next bee level is unaffordable; returning to farming");return false end
+            if amount<1 then self.nextPurchase=os.clock()+10;self:Status("Cannot afford "..item.." or price unavailable");return false end
+            local price=quote(amount)
+            if state.stop or cfg.rbc.enabled or not price or price>localPlayer.CoreStats.Honey.Value then return false end
+            local before=(gameApi:Cache("Eggs") or {})[item] or 0
+            self.pendingPurchase={item=item,before=before,expires=os.clock()+30}
+            self.nextPurchase=os.clock()+10
+            local ok,result=pcall(function() return gameApi:Event("ItemPackageEvent","Purchase",{Category="Eggs",Type=item,Amount=amount}) end)
+            if ok and result==false then
+                self.pendingPurchase=nil;self:Status("Game rejected "..item.." purchase");return false
+            end
+            self:PurchasePending()
+            return true
+        end
+        function p:BuyTreats(cells)
+            if not cfg.progression.buytreats then return false end
+            local needed=self:TreatsNeeded(cells,questData.bond)
+            if not needed or needed<1 then return false end
+            if not self.treatBond then needed=1 end
+            local available=(gameApi:Cache("Eggs") or {}).Treat or 0
+            local deficit=math.max(0,needed+cfg.progression.treatreserve-available)
+            if deficit>0 then return self:BuyItem("Treat",deficit) end
+            return false
+        end
+        function p:LevelSession()
+            if os.clock()<(self.levelRetryAt or 0) then return false end
+            local didWork=false
+            while not state.stop and not cfg.rbc.enabled and getHumanoid().Health>0 do
+                local cells=self:Observe()
+                local cell=self:FeedCandidate(cells)
+                for _,candidate in ipairs(cells) do
+                    if candidate.id==self.levelCell and (candidate.bee.Lvl or 1)<self:LevelTarget(candidate,cells) then cell=candidate;break end
+                end
+                if not cell then return didWork end
+                self.levelCell=cell.id
+                local required=self:BondForLevel((cell.bee.Lvl or 1)+1,questData.bond)
+                if not required then return didWork end
+                local needed=math.max(1,math.ceil((required-(cell.bee.Bond or 0))/(self.treatBond or 10)))
+                if cfg.progression.treatbudget-self.spentTreats<needed then self:Status("Treat budget cannot cover the next full level");self.levelRetryAt=os.clock()+30;return didWork end
+                local available=math.max(0,((gameApi:Cache("Eggs") or {}).Treat or 0)-cfg.progression.treatreserve)
+                if available<needed then
+                    local deficit=needed-available
+                    deficit=needed+cfg.progression.treatreserve-((gameApi:Cache("Eggs") or {}).Treat or 0)
+                    while cfg.progression.buytreats and os.clock()<(self.nextPurchase or 0) and not state.stop and not cfg.rbc.enabled do task.wait(0.1) end
+                    if state.stop or cfg.rbc.enabled then return didWork end
+                    if not cfg.progression.buytreats or not self:BuyItem("Treat",deficit,true) or self.pendingPurchase then
+                        self.levelRetryAt=os.clock()+30;return didWork
+                    end
+                end
+                if not self:AtHive() then return didWork end
+                self:Status("Leveling "..cell.bee.Type.." at "..cell.id)
+                local oldBond=cell.bee.Bond or 0
+                if not self:Feed(cell,cells) then self.levelRetryAt=os.clock()+10;return didWork end
+                didWork=true
+                local live=gameApi:Cache("Honeycomb")
+                local nextBee=live and live["x"..cell.x] and live["x"..cell.x]["y"..cell.y]
+                if not nextBee or (nextBee.Bond or 0)<=oldBond then self:Status("Waiting for updated bee bond");self.levelRetryAt=os.clock()+10;return didWork end
+                task.wait(0.2)
+            end
+            return didWork
+        end
+        function p:BuyJelly()
+            if not cfg.progression.buyjelly and not self.jellyPurchaseQueued then return false end
+            local stock=(gameApi:Cache("Eggs") or {}).RoyalJelly or 0
+            if not self.jellyPurchaseQueued and stock>cfg.progression.jellyreserve then return false end
+            local limit=cfg.progression.buyjellymax and 9007199254740991 or cfg.progression.buyjellyamount
+            if self:BuyItem("RoyalJelly",limit) then self.jellyPurchaseQueued=false;return true end
+            return false
+        end
+        function p:Vicious(cells)
+            if not cfg.progression.vicious then return false end
+            for _,cell in ipairs(cells) do if cell.bee.Type=="Vicious" then self:Status("Vicious Bee is hatched");return false end end
+            local eggs=gameApi:Cache("Eggs") or {}
+            local a=self.account
+            if not a.viciousSlots then
+                a.viciousSlots={}
+                for _,cell in ipairs(state.hive.Cells:GetChildren()) do
+                    local locked=cell:FindFirstChild("CellLocked")
+                    if locked and locked.Value then a.viciousSlots[cell.Name]=true end
+                end
+                saveConfig(true)
+            end
+            if (eggs.ViciousBee or 0)>0 then
+                for name in pairs(a.viciousSlots) do
+                    local model=state.hive.Cells:FindFirstChild(name)
+                    local x,y=name:match("^C(%d+),(%d+)$");x,y=tonumber(x),tonumber(y)
+                    local honeycomb=gameApi:Cache("Honeycomb") or {}
+                    if model and x and y and not model.CellLocked.Value and not (honeycomb["x"..x] and honeycomb["x"..x]["y"..y]) then
+                        return self:CellAction({x=x,y=y,id=x..","..y},"ViciousBee",1)
+                    end
+                end
+                self:Status("Vicious egg ready: waiting for a newly bought empty slot");return false
+            end
+            if (eggs.Stinger or 0)<250 then self:Status("Vicious: "..(eggs.Stinger or 0).." / 250 stingers; enable farming to hunt");return false end
+            if os.clock()<(self.nextClaim or 0) then return false end
+            self.nextClaim=os.clock()+15
+            local toy=workspace.Toys:FindFirstChild("Vicious Bee Claimer")
+            if not toy or not toy:FindFirstChild("Platform") then self:Status("Vicious claimer unavailable");return false end
+            local text,status=secureCall(gameApi.ToysText,localPlayer,toy)
+            if not text or status=="Red" then self:Status("Vicious claim unavailable");return false end
+            goTo(toy.Platform.Position,"Vicious Bee Claimer")
+            if not state.stop and distanceTo(toy.Platform.Position,true)<12 then
+                if input:pressActivateButton() then secureCall(gameApi.Toys,localPlayer,toy);gameApi:CacheUpdate();return true end
+            end
+            return false
+        end
+        function p:WantsVicious()
+            if not cfg.progression.vicious then return false end
+            local eggs=gameApi:Cache("Eggs") or {}
+            local owned=(eggs.ViciousBee or 0)>0 or self.account and self.account.viciousPurchased
+            for _,cell in ipairs(self:Cells(gameApi:Cache("Honeycomb"))) do if cell.bee.Type=="Vicious" then owned=true;break end end
+            if owned then return not cfg.progression.stopviciousafterbuy end
+            return (eggs.Stinger or 0)<250
+        end
+        function p:ShouldHuntVicious()
+            if cfg.combat and cfg.combat.killvicious then return true end
+            if cfg.progression.vicious then return self:WantsVicious() end
+            return false
+        end
+        function p:SSAReady()
+            local toys=workspace:FindFirstChild("Toys")
+            local toy=toys and toys:FindFirstChild("Supreme Star Amulet Generator")
+            if not toy then return false end
+            local ok,text,status=pcall(secureCall,gameApi.ToysText,localPlayer,toy)
+            return ok and text~=nil and status~=nil and status~="Red"
+        end
+        function p:Materials()
+            if state.stop or state.fasttween or self.busy or os.clock()<(self.nextMaterialCheck or 0) then return end
+            self.nextMaterialCheck=os.clock()+2
+            local root=getRootPart();if not root then return end
+            local field=getFieldAt(root.Position);if not field then return end
+            local c=cfg.progression
+            if c.cloud and self.spentClouds<c.cloudbudget and os.clock()>(self.nextCloud or 0) then
+                local folder=workspace:FindFirstChild("Clouds");local cloud=false
+                if folder then for _,obj in ipairs(folder:GetChildren()) do local plane=obj:FindFirstChild("Plane");if plane and getFieldAt(plane.Position)==field then cloud=true;break end end end
+                if not cloud and inventory:Use("Cloud Vial") then self.spentClouds+=1;self.nextCloud=os.clock()+180 end
+            end
+            if c.beans and self.spentBeans<c.beanbudget and os.clock()>(self.nextBeans or 0) and not buffs["Jelly Bean Sharing Bonus"] then
+                for _,player in ipairs(game:GetService("Players"):GetPlayers()) do
+                    local other=player~=localPlayer and player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+                    if other and getFieldAt(other.Position)==field and (other.Position-root.Position).Magnitude<50 then
+                        if inventory:Use("Jelly Beans") then self.spentBeans+=1;self.nextBeans=os.clock()+300 end
+                        break
+                    end
+                end
+            end
+        end
+        function p:TreasureCharacter()
+            local character=localPlayer.Character
+            if not character then return nil,nil,nil end
+            return character:FindFirstChild("HumanoidRootPart"),character:FindFirstChildOfClass("Humanoid"),character
+        end
+        function p:FinishTreasureRoute()
+            if self.tween then pcall(function() self.tween:Cancel() end);self.tween=nil end
+            if self.hiddenNoclip then pcall(function() self.hiddenNoclip:Disconnect() end);self.hiddenNoclip=nil end
+            for _,key in ipairs({"hiddenAlign","hiddenFacing","hiddenAttachment"}) do
+                if self[key] then pcall(function() self[key]:Destroy() end);self[key]=nil end
+            end
+            for part,collidable in pairs(self.hiddenCollisions or {}) do
+                pcall(function() if part.Parent then part.CanCollide=collidable end end)
+            end
+            self.hiddenCollisions=nil
+            local humanoid=self.hiddenHumanoid
+            if humanoid then
+                pcall(function()
+                    if humanoid.Parent then
+                        humanoid.AutoRotate=self.hiddenAutoRotate
+                        local currentRoot,currentHumanoid=self:TreasureCharacter()
+                        if humanoid==currentHumanoid and currentRoot then
+                            humanoid:MoveTo(currentRoot.Position)
+                            currentRoot.AssemblyLinearVelocity=Vector3.new(0,0,0)
+                        end
+                        if humanoid.Health>0 then humanoid:ChangeState(Enum.HumanoidStateType.Freefall) end
+                    end
+                end)
+            end
+            self.hiddenHumanoid,self.hiddenAutoRotate=nil,nil
+            self.treasureActive=false
+            state.fasttween=nil
+        end
+        function p:QueueTreasures()
+            if self.treasureActive then self:Status("Hidden item route is already running");return end
+            self.cancelTreasures=false
+            self.treasureQueued=true
+            self.nextAction=nil
+            self:Status(state.stop and "Hidden items queued. Resume the macro to start." or "Hidden item route queued at tween speed 40")
+        end
+        function p:StartProgressionIdle()
+            if threads:Get("Progression Idle") then return end
+            threads:Add("Progression Idle",function()
+                while task.wait(1) do
+                    if not state or not cfg then break end
+                    if configStore.ready and not threads:Get("Autofarm") and not state.stop then
+                        if state.bluePlaybook then pcall(function() state.bluePlaybook:Evaluate(false) end) end
+                        if self.treasureQueued then self:Step()
+                        elseif not state.amuletProgression:Step() and not state.amuletProgression.busy then self:Step();self:Materials() end
+                    end
+                end
+            end)
+        end
+        function p:StartTreasures()
+            if self.hiddenRouteStarting or self.treasureActive then self:Status("Item route is already running");return end
+            local wasStopped=state.stop==true
+            local resume={}
+            threads:Cancel("Hidden Item Route")
+            self.hiddenRouteStarting=true
+            local paused={"Autofarm","fasttween","Auto Moon Amulet","Auto Star Amulet","Auto Royal Jelly","Auto Gifted Basic","Auto Mutations"}
+            for _,name in ipairs(paused) do
+                if threads:Get(name) then
+                    threads:Cancel(name)
+                    if name=="Autofarm" or name=="fasttween" then resume[name]=true
+                    elseif controls[name] then controls[name].Set(false) end
+                end
+            end
+            local owners={self.worker,state.amuletProgression and state.amuletProgression.worker}
+            for _,owner in pairs(owners) do
+                if owner and owner~=coroutine.running() then
+                    local found=false
+                    for key,worker in pairs(threads.list) do
+                        if worker==owner then threads:Cancel(key);found=true;break end
+                    end
+                    if not found then pcall(function() task.cancel(owner) end) end
+                end
+            end
+            if self.treasureActive then self:FinishTreasureRoute() end
+            if state.amuletProgression then state.amuletProgression.busy=false;state.amuletProgression.worker=nil end
+            self.busy=true
+            self.hiveWork=false
+            self.cancelTreasures=false
+            self.treasureQueued=false
+            state.fasttween=nil
+            state.stop=nil
+            if controls["Stop Everything"] then controls["Stop Everything"].Set(false) end
+            local root,humanoid=self:TreasureCharacter()
+            if root and humanoid then
+                stopMovement()
+                for _,object in ipairs(root:GetChildren()) do
+                    if object:IsA("AlignPosition") or object:IsA("AlignOrientation") then object:Destroy() end
+                end
+            end
+            if state.tweennoclip then state.tweennoclip:Disconnect();state.tweennoclip=nil end
+            self:Status("Starting item route at tween speed 40")
+            threads:Add("Hidden Item Route",function()
+                task.wait()
+                self.worker=coroutine.running()
+                local ok,err=pcall(function()
+                    for attempt=1,4 do
+                        local deadline=os.clock()+30
+                        repeat
+                            if state.stop or self.cancelTreasures then return end
+                            local characterRoot,humanoid=self:TreasureCharacter()
+                            if characterRoot and humanoid and humanoid.Health>0 then break end
+                            self:Status("Item route: waiting for your character to respawn")
+                            task.wait(0.1)
+                        until os.clock()>=deadline
+                        local before,humanoid=self:TreasureCharacter()
+                        if not before or not humanoid or humanoid.Health<=0 then self:Status("Character is not ready. Press Start after respawning.");return end
+                        self:CollectTreasures()
+                        if state.stop or self.cancelTreasures then return end
+                        if self:TreasureCharacter()==before and humanoid.Health>0 then return end
+                    end
+                end)
+                self:FinishTreasureRoute()
+                self.busy,self.worker,self.hiddenRouteStarting=false,nil,false
+                threads.list["Hidden Item Route"]=nil
+                if not ok then self:Status("Item route stopped: "..tostring(err));logger.warn(err) end
+                if wasStopped then
+                    if controls["Stop Everything"] then controls["Stop Everything"].Set(true) else state.stop=true end
+                end
+                self:StartProgressionIdle()
+                if not state.stop then
+                    for name in pairs(resume) do
+                        local control=controls[name=="fasttween" and "Run without autofarm" or name]
+                        if name~="Autofarm" and control then control.Set(true) end
+                    end
+                    if cfg.autofarm.enabled and not threads:Get("Autofarm") then threads:Add("Autofarm",autofarmLoop) end
+                end
+            end)
+            self.worker=threads:Get("Hidden Item Route")
+        end
+        function p:CancelTreasureRoute()
+            self.cancelTreasures=true
+            self.treasureQueued=false
+            if self.treasureActive then self:FinishTreasureRoute() end
+            self:Status("Hidden item route cancelled")
+        end
+        function p:CollectTreasures()
+            self.treasureQueued=false
+            local folders={}
+            local root,humanoid,character=self:TreasureCharacter()
+            if not root or not humanoid or humanoid.Health<=0 or not character then return end
+            local tokens,queued,attempts={},{},{}
+            local function available(token)
+                if not token.Parent or not token:IsA("BasePart") or token.Transparency>=0.99 then return false end
+                for _,folder in ipairs(folders) do if token:IsDescendantOf(folder) then return true end end
+                return false
+            end
+            local function scan()
+                folders={}
+                local function add(folder) if folder then table.insert(folders,folder) end end
+                add(workspace:FindFirstChild("TreasureCollectibles"))
+                add(workspace:FindFirstChild("Collectibles"))
+                if workspace.CurrentCamera then add(workspace.CurrentCamera:FindFirstChild("Collectibles")) end
+                for _,folder in ipairs(folders) do
+                    for _,token in ipairs(folder:GetDescendants()) do
+                        if token:IsA("BasePart") and available(token) and not queued[token] and (attempts[token] or 0)<2 then
+                            queued[token]=true
+                            table.insert(tokens,token)
+                        end
+                    end
+                end
+            end
+            scan()
+            if #tokens==0 then self:Status("No available item tokens found on this client");return end
+            stopMovement()
+            self.treasureActive=true
+            self.hiddenHumanoid=humanoid
+            self.hiddenAutoRotate=humanoid.AutoRotate
+            self.hiddenCollisions={}
+            state.fasttween=true
+            humanoid.AutoRotate=false
+            humanoid:ChangeState(Enum.HumanoidStateType.Physics)
+            local function noclip()
+                for _,part in ipairs(character:GetDescendants()) do
+                    if part:IsA("BasePart") then
+                        if self.hiddenCollisions[part]==nil then self.hiddenCollisions[part]=part.CanCollide end
+                        part.CanCollide=false
+                    end
+                end
+            end
+            noclip()
+            self.hiddenNoclip=RunService.PreSimulation:Connect(noclip)
+            local attachment=root:FindFirstChild("RootAttachment")
+            if not attachment then
+                attachment=Instance.new("Attachment")
+                attachment.Parent=root
+                self.hiddenAttachment=attachment
+            end
+            self.hiddenAlign=Instance.new("AlignPosition")
+            self.hiddenAlign.Mode=Enum.PositionAlignmentMode.OneAttachment
+            self.hiddenAlign.Attachment0=attachment
+            self.hiddenAlign.Responsiveness=200
+            self.hiddenAlign.MaxForce=math.huge
+            self.hiddenAlign.MaxVelocity=400
+            self.hiddenAlign.Position=root.Position
+            self.hiddenAlign.Parent=root
+            self.hiddenFacing=Instance.new("AlignOrientation")
+            self.hiddenFacing.Mode=Enum.OrientationAlignmentMode.OneAttachment
+            self.hiddenFacing.Attachment0=attachment
+            self.hiddenFacing.RigidityEnabled=true
+            self.hiddenFacing.CFrame=root.CFrame
+            self.hiddenFacing.Parent=root
+            local reached,collected=0,0
+            local reachedTokens={}
+            local routeDeadline=os.clock()+600
+            local speed=400
+            while not state.stop and not self.cancelTreasures and os.clock()<routeDeadline do
+                if self:TreasureCharacter()~=root or humanoid.Health<=0 or not root.Parent then break end
+                if #tokens==0 then
+                    scan()
+                    if #tokens==0 then break end
+                end
+                local nearest,nearestDistance
+                for index,token in ipairs(tokens) do
+                    if available(token) then
+                        local distance=(token.Position-root.Position).Magnitude
+                        if not nearestDistance or distance<nearestDistance then nearest,nearestDistance=index,distance end
+                    end
+                end
+                if not nearest then
+                    for _,token in ipairs(tokens) do queued[token]=nil end
+                    tokens={}
+                    continue
+                end
+                local token=table.remove(tokens,nearest)
+                attempts[token]=(attempts[token] or 0)+1
+                self:Status("Hidden items: "..reached.." reached, "..collected.." collected Â· tween speed 40")
+                local destination=token.Position
+                local duration=math.max(0.05,(destination-root.Position).Magnitude/speed)
+                self.hiddenAlign.Position=destination
+                local deadline=math.min(routeDeadline,os.clock()+duration+2)
+                repeat
+                    task.wait(0.03)
+                until os.clock()>=deadline or (root.Position-destination).Magnitude<=1.5 or not available(token)
+                or state.stop or self.cancelTreasures or humanoid.Health<=0 or self:TreasureCharacter()~=root
+                if state.stop or self.cancelTreasures or humanoid.Health<=0 or self:TreasureCharacter()~=root then break end
+                if (root.Position-destination).Magnitude<=4 then
+                    if not reachedTokens[token] then reachedTokens[token]=true;reached+=1 end
+                    local pickupDeadline=math.min(routeDeadline,os.clock()+0.25)
+                    repeat task.wait(0.03) until not available(token) or os.clock()>=pickupDeadline or state.stop or self.cancelTreasures
+                end
+                if not available(token) then collected+=1 end
+                queued[token]=nil
+            end
+            self:FinishTreasureRoute()
+            if self.cancelTreasures or state.stop or humanoid.Health<=0 or self:TreasureCharacter()~=root then
+                self:Status("Hidden item route stopped")
+            elseif os.clock()>=routeDeadline then
+                self:Status("Hidden item route time limit reached: "..collected.." collected")
+            else
+                self:Status("Hidden item route complete: "..reached.." reached, "..collected.." collected")
+            end
+        end
+        function p:WaitBuyRJ(amount)
+            if not self:BuyItem("RoyalJelly",amount,false) then return false end
+            local deadline=os.clock()+4
+            while self.pendingPurchase and os.clock()<deadline and not state.stop and not cfg.rbc.enabled do
+                self:PurchasePending()
+                if not self.pendingPurchase then return true end
+                task.wait(0.2)
+            end
+            return not self.pendingPurchase
+        end
+        function p:BlueStarTreatStep(cells,eggs)
+            if (eggs.StarTreat or 0)<1 then return false end
+            for _,kind in ipairs(self.starTreatOrder) do
+                for _,cell in ipairs(cells) do
+                    if cell.bee.Type==kind and not self:Gifted(cell.bee) then
+                        return self:CellAction(cell,"StarTreat",1)
+                    end
+                end
+            end
+            if self:HasBlueSSA(gameApi:Cache()) then
+                for _,cell in ipairs(cells) do
+                    if cell.bee.Type=="Fuzzy" and not self:Gifted(cell.bee) then
+                        return self:CellAction(cell,"StarTreat",1)
+                    end
+                end
+            end
+            return false
+        end
+        function p:Pick45RollingCell(cells,gifted,allowMythicFallback)
+            for _,cell in ipairs(cells) do
+                local t=cell.bee.Type
+                if not self:Gifted(cell.bee) and not self.events[t] and not self.mythics[t] then return cell end
+            end
+            for _,cell in ipairs(cells) do
+                local t=cell.bee.Type
+                if self:Gifted(cell.bee) and self.rollableSet[t] and (gifted[t] or 0)>1 then return cell end
+            end
+            if allowMythicFallback then
+                for _,cell in ipairs(cells) do
+                    local t=cell.bee.Type
+                    if not self:Gifted(cell.bee) and self.mythics[t] and t~="Buoyant" and t~="Tadpole" then return cell end
+                end
+            end
+            return nil
+        end
+        function p:PickStarEggCell(cells,gifted,honeycomb)
+            if state.hive and state.hive:FindFirstChild("Cells") then
+                for y=1,10 do for x=1,5 do
+                        local model=state.hive.Cells:FindFirstChild("C"..x..","..y)
+                        local locked=model and model:FindFirstChild("CellLocked")
+                        if model and locked and not locked.Value and not (honeycomb["x"..x] and honeycomb["x"..x]["y"..y]) then
+                            return {x=x,y=y,id=x..","..y,bee=nil}
+                        end
+                    end end
+            end
+            for _,cell in ipairs(cells) do
+                if not self:Gifted(cell.bee) and not self.events[cell.bee.Type] then return cell end
+            end
+            for _,cell in ipairs(cells) do
+                local t=cell.bee.Type
+                if self:Gifted(cell.bee) and self.rollableSet[t] and (gifted[t] or 0)>1 then return cell end
+            end
+            return nil
+        end
+        function p:PickBluePivotCell(cells,gifted,normal)
+            local total={}
+            for k,v in pairs(gifted) do total[k]=(total[k] or 0)+v end
+            for k,v in pairs(normal) do total[k]=(total[k] or 0)+v end
+            local function isTarget(t) return self.blueFinalTargets[t]~=nil end
+            for _,cell in ipairs(cells) do
+                local t=cell.bee.Type
+                if not self:Gifted(cell.bee) and not self.events[t] and not isTarget(t) and not self.mythics[t] then return cell end
+            end
+            for _,cell in ipairs(cells) do
+                local t=cell.bee.Type
+                if not self:Gifted(cell.bee) and not self.events[t] and not isTarget(t) then return cell end
+            end
+            for _,cell in ipairs(cells) do
+                local t=cell.bee.Type
+                local spec=self.blueFinalTargets[t]
+                if spec and self.mythics[t] and (total[t] or 0)>spec.total then
+                    if not self:Gifted(cell.bee) or (gifted[t] or 0)>spec.total then return cell end
+                end
+            end
+            for _,cell in ipairs(cells) do
+                local t=cell.bee.Type
+                if self:Gifted(cell.bee) and not self.events[t] and not isTarget(t) then return cell end
+            end
+            for _,cell in ipairs(cells) do
+                local t=cell.bee.Type
+                local spec=self.blueFinalTargets[t]
+                if spec and not self.events[t] and not self.mythics[t] and (total[t] or 0)>spec.total then
+                    if not self:Gifted(cell.bee) or (gifted[t] or 0)>spec.total then return cell end
+                end
+            end
+            for _,cell in ipairs(cells) do
+                local t=cell.bee.Type
+                local spec=self.blueFinalTargets[t]
+                if spec and spec.needGifted and not self.events[t] and not self.mythics[t] and not self:Gifted(cell.bee) and (gifted[t] or 0)<spec.total then
+                    return cell
+                end
+            end
+            if #cells>=50 then
+                for _,cell in ipairs(cells) do
+                    local t=cell.bee.Type
+                    if self.events[t] and not isTarget(t) then return cell end
+                end
+            end
+            return nil
+        end
+        function p:BluePivotNeeds(cells)
+            local gifted,normal=self:Counts(cells)
+            local needNonMythic,needMythic,needGiftedBasic={},{},false
+            local total={}
+            for k,v in pairs(gifted) do total[k]=(total[k] or 0)+v end
+            for k,v in pairs(normal) do total[k]=(total[k] or 0)+v end
+            if (gifted.Basic or 0)<1 then needGiftedBasic=true end
+            for kind,spec in pairs(self.blueFinalTargets) do
+                if not self.events[kind] and kind~="Basic" then
+                    local have=spec.needGifted and (gifted[kind] or 0) or (total[kind] or 0)
+                    if have<spec.total then
+                        if self.mythics[kind] then needMythic[kind]=spec.total-have else needNonMythic[kind]=spec.total-have end
+                    end
+                end
+            end
+            return needNonMythic,needMythic,needGiftedBasic,gifted,normal
+        end
+        function p:FastRollBatch(cell,wantStopFn,buyChunk,maxRolls)
+            if not self:AtHive() then return false end
+            for _,setting in ipairs({"RollToLegendary","RollToMythic","RollToMutation","RollToGifted"}) do gameApi:Event("PlayerSettingsEvent",setting,false) end
+            local rolled=0
+            while rolled<(maxRolls or 120) and not state.stop and not cfg.rbc.enabled and getHumanoid().Health>0 do
+                local data=gameApi:Cache()
+                local eggs=data and data.Eggs or {}
+                if (eggs.RoyalJelly or 0)<1 then
+                    if localPlayer.CoreStats.Honey.Value<1e6 then break end
+                    if not self:WaitBuyRJ(buyChunk or 2000) then break end
+                    if not self:AtHive() then break end
+                end
+                if not self:CellAction(cell,"RoyalJelly",1,{bypassBudget=true,allowOccupied=true,allowProtected=true,skipSettingsReset=true}) then break end
+                rolled+=1
+                local live=gameApi:Cache("Honeycomb")
+                local newBee=live and live["x"..cell.x] and live["x"..cell.x]["y"..cell.y]
+                if newBee and wantStopFn(newBee) then break end
+                task.wait(0.08)
+            end
+            return rolled>0
+        end
+        function p:RunGiftedBasicStep(cells,data)
+            local _,hasBasic,_,gifted=self:CountBelowLegGifted(cells)
+            if hasBasic then self.giftedBasicAttempts=0;return false end
+            if os.clock()<(self.nextBasicRetryAt or 0) then return false end
+            local eggs=data.Eggs or {}
+            local honey=localPlayer.CoreStats.Honey.Value
+            local attempts=self.giftedBasicAttempts or 0
+            if attempts==0 and honey<3.5e9 and ((eggs.Basic or 0)<100 or (eggs.RoyalJelly or 0)<100) then
+                self:Status("Need 3.5B Honey for Gifted Basic (300 RJ + Basic Eggs)")
+                return false
+            end
+            local cell
+            for _,c in ipairs(cells) do if c.bee.Type=="Basic" and not self:Gifted(c.bee) then cell=c;break end end
+            if not cell then cell=self:Pick45RollingCell(cells,gifted,true) end
+            if not cell then self:Status("No safe rolling slot for Gifted Basic");return false end
+            for _,setting in ipairs({"RollToLegendary","RollToMythic","RollToMutation","RollToGifted"}) do gameApi:Event("PlayerSettingsEvent",setting,false) end
+            local steps=0
+            while steps<60 and attempts<300 and not state.stop and not cfg.rbc.enabled and getHumanoid().Health>0 do
+                data=gameApi:Cache() or {}
+                eggs=data.Eggs or {}
+                local live=data.Honeycomb
+                local bee=live and live["x"..cell.x] and live["x"..cell.x]["y"..cell.y]
+                if bee and bee.Type=="Basic" and self:Gifted(bee) then
+                    self.giftedBasicAttempts=0
+                    self:Status("Hatched Gifted Basic Bee!")
+                    return true
+                end
+                if bee and bee.Type=="Basic" then
+                    if (eggs.RoyalJelly or 0)<1 then
+                        if not self:WaitBuyRJ(30) then break end
+                    end
+                    if not self:CellAction(cell,"RoyalJelly",1,{bypassBudget=true,allowOccupied=true,allowProtected=true,skipSettingsReset=true}) then break end
+                else
+                    if (eggs.Basic or 0)<1 then
+                        if localPlayer.CoreStats.Honey.Value<10e6 then break end
+                        goTo(locations.BasicEggShop,"Basic Egg Shop")
+                        for _=1,10 do
+                            if state.stop or localPlayer.CoreStats.Honey.Value<10e6 then break end
+                            task.wait(0.2)
+                            gameApi:Event("ItemPackageEvent","Purchase",{Type="Basic",Category="Eggs",Amount=1})
+                            gameApi:CacheUpdate()
+                        end
+                    end
+                    if not self:AtHive() then break end
+                    if not self:CellAction(cell,"Basic",1,{bypassBudget=true,allowOccupied=true,allowProtected=true,skipSettingsReset=true}) then break end
+                    attempts+=1
+                    self.giftedBasicAttempts=attempts
+                end
+                steps+=1
+                task.wait(0.12)
+            end
+            if attempts>=300 then
+                self.giftedBasicAttempts=0
+                self.nextBasicRetryAt=os.clock()+60
+                self:Status("300 Basic Eggs done without Gifted Basic; farming to retry")
+            end
+            return steps>0
+        end
+        function p:RunBlueHiveStep(cells,data)
+            local eggs=data.Eggs or {}
+            if self:BlueStarTreatStep(cells,eggs) then self.hiveWork=true;self.nextAction=os.clock()+0.2;return true end
+            if #cells<45 then return false end
+            local honey=localPlayer.CoreStats.Honey.Value
+            local missing28,hasBasic,giftedMythics,gifted,normal=self:CountBelowLegGifted(cells)
+            local hasSSA=self:HasBlueSSA(data)
+            if not hasSSA and #missing28>0 then
+                if honey>=30e9 or (eggs.RoyalJelly or 0)>=1000 then
+                    local cell=self:Pick45RollingCell(cells,gifted,false)
+                    if cell then
+                        local missingSet={};for _,k in ipairs(missing28) do missingSet[k]=true end
+                        self:Status("45-Bee Step A: Rolling 28 Gifted <= Leg ("..(28-#missing28).."/28)")
+                        self.hiveWork=true
+                        self:FastRollBatch(cell,function(newBee)
+                            return (self:Gifted(newBee) and missingSet[newBee.Type]) or (self.mythics[newBee.Type] and self:Gifted(newBee))
+                        end,5000,150)
+                        self.nextAction=os.clock()+0.15
+                        return true
+                    end
+                else
+                    self:Status("45-Bee Step A: Need 30B Honey ("..formatNumber(honey).."/30B)")
+                end
+                return false
+            end
+            if not hasSSA and not hasBasic then
+                self.hiveWork=true
+                if self:RunGiftedBasicStep(cells,data) then self.nextAction=os.clock()+0.15;return true end
+                return false
+            end
+            if not hasSSA and #missing28==0 and hasBasic and (eggs.StarEgg or 0)>0 and giftedMythics<6 then
+                local target=self:PickStarEggCell(cells,gifted,data.Honeycomb)
+                if target then
+                    self:Status("45-Bee Step C: Hatching Star Egg ("..giftedMythics.."/6 Gifted Mythics)")
+                    self.hiveWork=true
+                    local ok=self:CellAction(target,"StarEgg",1,{bypassBudget=true,allowOccupied=true,allowStarEgg=true})
+                    self.nextAction=os.clock()+0.25
+                    return ok
+                else
+                    self:Status("No safe slot for Star Egg (preserving 29/29 Gifted)")
+                end
+                return false
+            end
+            if not hasSSA then
+                if not self:SSAReady() then
+                    if honey>=100e9 or (eggs.RoyalJelly or 0)>=10000 then
+                        local cell=self:Pick45RollingCell(cells,gifted,true)
+                        if cell then
+                            local observedGifted=self.account and self.account.gifted or {}
+                            self:Status("45-Bee Step D: Rolling Mythics/Gifted for 40 Gifted")
+                            self.hiveWork=true
+                            self:FastRollBatch(cell,function(newBee)
+                                return self:Gifted(newBee) and not observedGifted[newBee.Type]
+                            end,10000,150)
+                            self.nextAction=os.clock()+0.15
+                            return true
+                        end
+                    else
+                        self:Status("Saving 100B Honey for Mythic/40 Gifted ("..formatNumber(honey).."/100B)")
+                    end
+                    return false
+                else
+                    self:ConfigureBlueSSA()
+                    if honey>1e10 and not threads:Get("Auto Star Amulet") then
+                        self:Status("Rolling Blue SSA (Pop Star + Blue Pollen + Convert Rate)")
+                        if controls["Auto Star Amulet"] then controls["Auto Star Amulet"].Set(true) end
+                        return true
+                    else
+                        self:Status("Need >10B Honey to roll Blue SSA")
+                    end
+                    return false
+                end
+            end
+            local needNonMythic,needMythic,needGiftedBasic=self:BluePivotNeeds(cells)
+            if needGiftedBasic then
+                self.hiveWork=true
+                if self:RunGiftedBasicStep(cells,data) then self.nextAction=os.clock()+0.15;return true end
+                return false
+            end
+            if #cells>=50 then
+                for _,ev in ipairs({"Tabby","Festive","Vicious","Gummy"}) do
+                    if (eggs[ev.."Bee"] or 0)>0 then
+                        local present=false
+                        for _,c in ipairs(cells) do if c.bee.Type==ev then present=true break end end
+                        if not present then
+                            local rep=self:PickBluePivotCell(cells,gifted,normal)
+                            if rep then
+                                self.hiveWork=true
+                                if self:CellAction(rep,ev.."Bee",1,{bypassBudget=true,allowOccupied=true}) then
+                                    self.nextAction=os.clock()+0.2
+                                    return true
+                                end
+                            end
+                        end
+                    end
+                end
+            end
+            local hasNonMythicNeed=next(needNonMythic)~=nil
+            local hasMythicNeed=next(needMythic)~=nil
+            if not hasNonMythicNeed and not hasMythicNeed then
+                self:Status("Blue 50-Bee Hive Complete!")
+                return false
+            end
+            local minHoney=hasNonMythicNeed and 1e9 or 25e9
+            if honey<minHoney and (eggs.RoyalJelly or 0)<100 then
+                self:Status("Blue Pivot: Farming Honey ("..formatNumber(honey).."/"..formatNumber(minHoney)..")")
+                return false
+            end
+            local rep=self:PickBluePivotCell(cells,gifted,normal)
+            if not rep then
+                self:Status("Blue Pivot: Waiting for slots 46-50 ("..#cells.."/50)")
+                return false
+            end
+            self:Status("Blue Pivot: Rolling "..rep.id.." ("..rep.bee.Type..")")
+            self.hiveWork=true
+            self:FastRollBatch(rep,function(newBee)
+                local t=newBee.Type
+                if needMythic[t] then return true end
+                local spec=self.blueFinalTargets[t]
+                if spec and needNonMythic[t] then
+                    return not spec.needGifted or self:Gifted(newBee)
+                end
+                return false
+            end,hasNonMythicNeed and 2000 or 10000,150)
+            self.nextAction=os.clock()+0.15
+            return true
+        end
+        function p:Step()
+            if self.busy or state.stop or state.fasttween or os.clock()<(self.nextAction or 0) then return end
+            if not self.treasureQueued and (cfg.rbc.enabled or not state.hive) then return end
+            for _,name in ipairs({"Auto Royal Jelly","Auto Gifted Basic","Auto Mutations","Auto Star Amulet","Auto Moon Amulet"}) do if threads:Get(name) then return end end
+            self.busy=true;self.worker=coroutine.running();self.nextAction=os.clock()+1
+            local ok,err=pcall(function()
+                if self.treasureQueued then self:CollectTreasures();return end
+                local cells=self:Observe();local c=cfg.progression
+                if self:PurchasePending() then return end
+                if c.autoplaybook and c.targetbuild=="Blue" and c.pbhive then
+                    if self:RunBlueHiveStep(cells,gameApi:Cache() or {}) then return end
+                end
+                if self:Vicious(cells) then return end
+                if self:LevelSession() then self.hiveWork=true;return end
+                if self:BuyJelly() then self.hiveWork=true;return end
+                self.hiveWork=false
+                if self.editTarget then
+                    local job=self.editTarget;local chosen
+                    for _,cell in ipairs(cells) do if cell.id==job.id then chosen=cell;break end end
+                    if not chosen then self.editTarget=nil;self:Status("Select an occupied bee to roll");return end
+                    if chosen.bee.Type==job.kind and self:Gifted(chosen.bee)==job.gifted then self.editTarget=nil;self:Status("Target bee reached");return end
+                    if self:Protected(chosen.bee) then self.editTarget=nil;self:Status("Stopped on protected gifted, mythic or event bee");return end
+                    self:CellAction(chosen,"RoyalJelly",1);return
+                end
+                local observed=0;for _ in pairs(self.account.gifted) do observed+=1 end
+                if c.ssa and observed<40 and not self:SSAReady() or c.prefercolor and self:NeedsColor(cells) then
+                    local cell=self:Replacement(cells)
+                    if cell then self:CellAction(cell,"RoyalJelly",1) else self:Status("No unprotected surplus bee to replace") end
+                end
+            end)
+            if self.treasureActive then self:FinishTreasureRoute() end
+            if self.tween then self.tween:Cancel();self.tween=nil;state.fasttween=nil end
+            self.busy=false;self.worker=nil
+            self.hiveWork=false
+            if not ok then self.nextAction=os.clock()+10;self:Status("Progression paused: "..tostring(err));logger.warn(err) end
+        end
+    end
+    do
+        local pb = {
+        lastStage = "Waiting for hive",
+        lastNext = "Ready",
+        lastBees = 0,
+        lastGifted = 0,
+        lastSSA = "No SSA",
+        lastHoney = 0,
+        }
+        state.bluePlaybook = pb
+        local promoCodes = { "Wax", "Roof", "Nectar", "Crawlers", "Connoisseur", "Bopmaster", "38217" }
+        local windySpiritQuests = {
+        ["Out-Questing Questions"] = true,
+        ["Forcefully Friendly"] = true,
+        ["Sway Away"] = true,
+        }
+        local function syncSwitch(controlName, desired, cfgTable, cfgKey)
+            local current = cfgTable[cfgKey] == true
+            if current == desired then return end
+            if controls[controlName] and controls[controlName].Set then
+                controls[controlName].Set(desired)
+            else
+                cfgTable[cfgKey] = desired
+                saveConfig()
+            end
+        end
+        local function syncClaimNpc(npcName, desired)
+            local currentMap = type(cfg.autoquest.claim2) == "table" and cfg.autoquest.claim2 or {}
+            local current = currentMap[npcName] == true
+            if current == desired then return end
+            local nextMap = {}
+            for k, v in pairs(currentMap) do
+                if v then nextMap[k] = true end
+            end
+            nextMap[npcName] = desired and true or nil
+            if controls["Auto Claim Quests"] and controls["Auto Claim Quests"].Set then
+                controls["Auto Claim Quests"].Set(nextMap)
+            else
+                cfg.autoquest.claim2 = nextMap
+                saveConfig()
+            end
+        end
+        local function countDiscovered(playerData, cells)
+            local discovered = {}
+            for k, v in pairs((playerData and playerData.DiscoveredBees) or {}) do
+                local name = type(k) == "string" and k or (type(v) == "string" and v or nil)
+                if name and v ~= false then discovered[name] = true end
+            end
+            for _, cell in ipairs(cells) do
+                discovered[cell.bee.Type] = true
+            end
+            local total, blue = 0, 0
+            local colors = state.hiveProgression and state.hiveProgression.colors or {}
+            for kind in pairs(discovered) do
+                total += 1
+                if colors[kind] == "Blue" then blue += 1 end
+            end
+            return total, blue
+        end
+        function pb:IsHoneyLocked(data)
+            if not (cfg.progression.autoplaybook and cfg.progression.targetbuild == "Blue") then return false end
+            local d = data or (gameApi and gameApi:Cache())
+            if type(d) ~= "table" or type(d.Honeycomb) ~= "table" then return false end
+            local cells = state.hiveProgression and state.hiveProgression:Cells(d.Honeycomb) or {}
+            if #cells < 45 then return false end
+            return not (state.hiveProgression and state.hiveProgression:HasBlueSSA(d))
+        end
+        function pb:IsManagingBasic(data, cellCount)
+            if not (cfg.progression.autoplaybook and cfg.progression.targetbuild == "Blue" and cfg.progression.pbhive) then return false end
+            local count = cellCount
+            if not count and data and data.Honeycomb and state.hiveProgression then
+                count = #state.hiveProgression:Cells(data.Honeycomb)
+            end
+            return (count or 0) >= 45
+        end
+        function pb:ComputeSummary(playerData, cells)
+            local hp = state.hiveProgression
+            local beeCount = #cells
+            local giftedCount = 0
+            if hp and hp.account and hp.account.gifted then
+                for _ in pairs(hp.account.gifted) do giftedCount += 1 end
+            else
+                local g = hp and hp:Counts(cells) or {}
+                for _ in pairs(g) do giftedCount += 1 end
+            end
+            local hasBlueSSA = hp and hp:HasBlueSSA(playerData) or false
+            local ssaReady = hp and hp:SSAReady() or false
+            local ssaText = hasBlueSSA and "Blue SSA Ready" or (ssaReady and "Ready" or "No SSA")
+            local honey = localPlayer and localPlayer:FindFirstChild("CoreStats") and localPlayer.CoreStats.Honey.Value or 0
+            local stage
+            if cfg.progression.targetbuild ~= "Blue" then
+                stage = "Off (Custom)"
+            elseif not cfg.progression.autoplaybook then
+                stage = "Paused"
+            elseif beeCount == 0 then
+                stage = "Waiting for hive"
+            elseif beeCount < 15 then
+                stage = "Early Game (1-14)"
+            elseif beeCount < 45 then
+                stage = "Mid Game (15-44)"
+            elseif not hasBlueSSA then
+                local missing28, hasBasic, giftedMythics = hp:CountBelowLegGifted(cells)
+                if #missing28 > 0 then
+                    stage = "Gifted <= Leg (30B)"
+                elseif not hasBasic then
+                    stage = "Gifted Basic (300 RJ + Egg)"
+                elseif giftedMythics < 6 and ((playerData.Eggs and playerData.Eggs.StarEgg) or 0) > 0 then
+                    stage = "Star Eggs (2x Mythic)"
+                else
+                    stage = "Roll 40 Gifted / Blue SSA"
+                end
+            else
+                local needNonMythic, needMythic, needBasic = hp:BluePivotNeeds(cells)
+                if beeCount >= 50 and not needBasic and next(needNonMythic) == nil and next(needMythic) == nil then
+                    stage = "Blue 50-Bee Hive Complete!"
+                else
+                    stage = "Final 50-Bee Blue Pivot"
+                end
+            end
+            local nextText = (self:IsHoneyLocked(playerData) and "Honey Priority Lock")
+            or (hp and hp.message)
+            or state.legacyNextItem
+            or "Ready"
+            self.lastStage = stage
+            self.lastBees = beeCount
+            self.lastGifted = giftedCount
+            self.lastSSA = ssaText
+            self.lastHoney = honey
+            self.lastNext = nextText
+        end
+        function pb:RenderStatus()
+            if not self.statusLabel or not self.statusLabel.Parent then return end
+            local line1 = ui.Tr("Stage: ") .. ui.Tr(self.lastStage) .. " | " .. ui.Tr("Bees: ") .. tostring(self.lastBees) .. "/50 | " .. ui.Tr("Gifted: ") .. tostring(math.min(self.lastGifted, 40)) .. "/40"
+            local line2 = ui.Tr("SSA: ") .. ui.Tr(self.lastSSA) .. " | " .. ui.Tr("Honey: ") .. formatNumber(self.lastHoney) .. " | " .. ui.Tr("Next: ") .. ui.Tr(tostring(self.lastNext))
+            self.statusLabel.Text = line1 .. "\n" .. line2
+        end
+        function pb:RefreshStatus()
+            local playerData = gameApi and gameApi.ClientStatCache and gameApi:Cache()
+            if type(playerData) ~= "table" or type(playerData.Honeycomb) ~= "table" then
+                self:RenderStatus()
+                return
+            end
+            local cells = state.hiveProgression and state.hiveProgression:Cells(playerData.Honeycomb) or {}
+            self:ComputeSummary(playerData, cells)
+            self:RenderStatus()
+        end
+        function pb:Evaluate(force)
+            if not force and os.clock() < (self.nextEval or 0) then return end
+            self.nextEval = os.clock() + 2
+            if not gameApi or not gameApi.ClientStatCache then return end
+            if refreshProgressionGates then refreshProgressionGates() end
+            local playerData = gameApi:Cache()
+            if type(playerData) ~= "table" or type(playerData.Honeycomb) ~= "table" then return end
+            local hp = state.hiveProgression
+            local cells = hp and hp:Cells(playerData.Honeycomb) or {}
+            self:ComputeSummary(playerData, cells)
+            self:RenderStatus()
+            if cfg.progression.targetbuild ~= "Blue" or not cfg.progression.autoplaybook then
+                return
+            end
+            local beeCount = #cells
+            local hasSSA = hp:HasBlueSSA(playerData)
+            if cfg.progression.pbpurchase then
+                syncSwitch("Auto Progression", true, cfg.toys, "prog")
+                if game.PlaceId == 1537690962 and (force or os.clock() >= (self.nextCodeAt or 0)) then
+                    self.nextCodeAt = os.clock() + 30
+                    local redeemed = {}
+                    for _, code in ipairs(playerData.Codes or {}) do
+                        redeemed[string.lower(tostring(code))] = true
+                    end
+                    for _, code in ipairs(promoCodes) do
+                        if not redeemed[string.lower(code)] then
+                            logger.log("Playbook redeeming code:", code)
+                            gameApi:Event("PromoCodeEvent", code)
+                            gameApi:CacheUpdate("Codes")
+                            task.wait(0.25)
+                        end
+                    end
+                end
+                local targetField = (beeCount >= 15 and availableFields["Pine Tree Forest"]) and "Pine Tree Forest" or "Sunflower Field"
+                if not (state.routeBuilder and state.routeBuilder.farmField) and cfg.autofarm.field1 ~= targetField then
+                    state.progfield = targetField
+                    cfg.autofarm.field1 = targetField
+                    if controls.Field then controls.Field.SetValue(targetField) end
+                    saveConfig()
+                end
+            end
+            if cfg.progression.pbquests then
+                syncSwitch("Auto Quest", true, cfg.autoquest, "enabled")
+                local completed = {}
+                for _, qName in ipairs((playerData.Quests and playerData.Quests.Completed) or {}) do
+                    completed[qName] = true
+                end
+                local poolCounts = (playerData.Totals and playerData.Totals.QuestPoolCounts) or {}
+                local blackDone = completed["Quest Of Legends"] == true or poolCounts["Black Bear 2"] ~= nil
+                if not blackDone and questData and questData.blackbear then
+                    for i = 35, #questData.blackbear do
+                        if completed[questData.blackbear[i]] then blackDone = true break end
+                    end
+                end
+                local motherDone = completed["The Family Final"] == true
+                local pandaDone = completed["Ultimate Ant Annihilation 5"] == true or completed["Ready For The Red Drive?"] == true
+                local polarPower = 0
+                if buffs and buffs.PolarBear and buffs.PolarBear.Text then
+                    polarPower = tonumber((string.gsub(tostring(buffs.PolarBear.Text), "[x,%s]", ""))) or 0
+                elseif (poolCounts["Polar Bear"] or 0) >= 3000 then
+                    polarPower = poolCounts["Polar Bear"]
+                end
+                local polarDone = polarPower >= 3000
+                syncSwitch("Auto Black Bear", not blackDone, cfg.autoquest, "blackbear")
+                syncSwitch("Auto Black Bear 2", false, cfg.autoquest, "blackbear2")
+                syncClaimNpc("Black Bear", not blackDone)
+                syncSwitch("Auto Mother Bear", not motherDone, cfg.autoquest, "motherbear")
+                syncClaimNpc("Mother Bear", not motherDone)
+                syncSwitch("Auto Panda Bear", not pandaDone, cfg.autoquest, "pandabear")
+                syncClaimNpc("Panda Bear", not pandaDone)
+                if not pandaDone and beeCount >= 15 then
+                    syncSwitch("Farm Ants", true, cfg.autoquest, "ants")
+                end
+                syncSwitch("Auto Polar Bear", not polarDone, cfg.autoquest, "polarbear")
+                syncClaimNpc("Polar Bear", not polarDone)
+                local scienceOn = hasSSA and state.bees >= 10
+                local dapperOn = hasSSA and state.bees >= 10 and state.dapper == true
+                local onettOn = hasSSA and state.bees >= 30
+                local spiritOn = hasSSA and state.bees >= 35
+                syncSwitch("Auto Science Bear", scienceOn, cfg.autoquest, "sciencebear")
+                syncClaimNpc("Science Bear", scienceOn)
+                syncSwitch("Auto Dapper Bear", dapperOn, cfg.autoquest, "dapperbear")
+                syncClaimNpc("Dapper Bear", dapperOn)
+                syncSwitch("Auto Onett", onettOn, cfg.autoquest, "onett")
+                syncClaimNpc("Onett", onettOn)
+                syncSwitch("Auto Spirit Bear", spiritOn, cfg.autoquest, "spiritbear")
+                syncClaimNpc("Spirit Bear", spiritOn)
+            end
+            if cfg.progression.pbcombat then
+                local lv9Plus, lv12Plus = 0, 0
+                for _, cell in ipairs(cells) do
+                    local lvl = cell.bee.Lvl or 1
+                    if lvl >= 9 then lv9Plus += 1 end
+                    if lvl >= 12 then lv12Plus += 1 end
+                end
+                syncSwitch("Auto Kill King Beetle", beeCount >= 25, cfg.combat, "killkingbeetle")
+                syncSwitch("Auto Kill Tunnel Bear", lv9Plus >= 3 and beeCount >= 15, cfg.combat, "killtunnelbear")
+                syncSwitch("Auto Kill Vicious Bee", beeCount >= 25, cfg.combat, "killvicious")
+                syncSwitch("Gifted Vicious Only", false, cfg.combat, "giftedvicious")
+                local windyNeeded = false
+                for _, active in ipairs((playerData.Quests and playerData.Quests.Active) or {}) do
+                    if windySpiritQuests[active.Name] then windyNeeded = true break end
+                    local qInfo = gameApi.Quests and secureCall(gameApi.Quests.Get, nil, active.Name)
+                    if qInfo and (windySpiritQuests[qInfo.Name] or windySpiritQuests[qInfo.DisplayName]) then
+                        windyNeeded = true
+                        break
+                    end
+                end
+                syncSwitch("Auto Kill Windy Bee", windyNeeded, cfg.combat, "killwindy")
+                syncSwitch("Auto Coconut Crab", lv12Plus >= 2 and beeCount >= 35, cfg.combat, "killcrab")
+                syncSwitch("Auto Kill Mondo Chick", beeCount >= 25, cfg.combat, "killmondochick")
+                syncSwitch("Collect Mondo Chick Loot", beeCount >= 25, cfg.combat, "lootmondo")
+            end
+            if cfg.progression.pbtoys then
+                local discoveredTotal, discoveredBlue = countDiscovered(playerData, cells)
+                local gooData = gameApi.Badges and secureCall(gameApi.Badges.GetSetData, "Goo", playerData)
+                local gooTier = (type(gooData) == "table" and gooData.LastTier) or 0
+                local gumdrops = (playerData.Eggs and playerData.Eggs.Gumdrops) or 0
+                syncSwitch("Auto Toys", true, cfg.toys, "enabled")
+                syncSwitch("Auto Wealth Clock", discoveredTotal >= 5, cfg.toys, "wealthclock")
+                local blueBoostReady = (state.bluehq == true and discoveredBlue >= 5)
+                local currentAllowed = type(cfg.boosters.allowed) == "table" and cfg.boosters.allowed or {}
+                if blueBoostReady then
+                    syncSwitch("Auto Boosters", true, cfg.boosters, "enabled2")
+                    if not currentAllowed["Blue Field Booster"] then
+                        local nextAllowed = {}
+                        for k, v in pairs(currentAllowed) do if v then nextAllowed[k] = true end end
+                        nextAllowed["Blue Field Booster"] = true
+                        if controls.Boosters and controls.Boosters.Set then
+                            controls.Boosters.Set(nextAllowed)
+                        else
+                            cfg.boosters.allowed = nextAllowed
+                            saveConfig()
+                        end
+                    end
+                elseif currentAllowed["Blue Field Booster"] then
+                    local nextAllowed = {}
+                    for k, v in pairs(currentAllowed) do
+                        if v and k ~= "Blue Field Booster" then nextAllowed[k] = true end
+                    end
+                    if controls.Boosters and controls.Boosters.Set then
+                        controls.Boosters.Set(nextAllowed)
+                    else
+                        cfg.boosters.allowed = nextAllowed
+                        saveConfig()
+                    end
+                end
+                syncSwitch("Auto Glue Dispenser", beeCount >= 20 and gooTier >= 2 and gumdrops >= 1, cfg.dispensers, "glue")
+                syncSwitch("Auto Ant Pass Dispenser", beeCount >= 20, cfg.dispensers, "antpass")
+                syncSwitch("Auto Robo Pass Dispenser", beeCount >= 30, cfg.dispensers, "robopass")
+            end
+        end
+        function pb:RunNow()
+            self:Evaluate(true)
+            if cfg.progression.targetbuild ~= "Blue" then
+                ui.Notify(ui.Tr("Playbook"), ui.Tr("Off (Custom)"))
+                return
+            end
+            if state.stop then
+                self:RenderStatus()
+                return
+            end
+            if cfg.progression.pbpurchase and cfg.toys.prog and not (state.hiveProgression and state.hiveProgression.busy) then
+                remoteData.time = nil
+                pcall(function() remoteData:Handle() end)
+            end
+            if cfg.progression.pbhive and state.hiveProgression and not state.hiveProgression.busy then
+                state.hiveProgression.nextAction = nil
+                state.hiveProgression:Step()
+            end
+            self:Evaluate(true)
+            ui.Notify(ui.Tr("Playbook"), ui.Tr("Playbook step executed"))
+        end
+    end
+    do
+        local dev={history={},started=os.clock(),driveLast={},driveUsed={},driveNames={"Red","White","Blue","Glitched"}}
+        state.dev=dev
+        function dev:Record(kind,message)
+            if not cfg.dev.showpanel then return end
+            local text=kind..": "..tostring(message)
+            local last=self.history[#self.history]
+            if last and last.text==text and os.clock()-last.time<1 then return end
+            table.insert(self.history,{time=os.clock(),text=text})
+            if #self.history>100 then table.remove(self.history,1) end
+        end
+        for _,name in ipairs({"log","warn"}) do
+            local original=logger[name]
+            if original then logger[name]=function(...)
+                    if cfg and cfg.dev.showpanel then
+                        local parts={};for i=1,select("#",...) do table.insert(parts,tostring((select(i,...))):sub(1,400)) end
+                        dev:Record(name,table.concat(parts," "))
+                    end
+                    return original(...)
+                end end
+        end
+        function dev:DriveSample(counts)
+            if type(counts)~="table" then return end
+            for index,name in ipairs(self.driveNames) do
+                local value=tonumber(counts[index] or counts[tostring(index)] or counts[name])
+                if value then
+                    if self.driveLast[name]~=nil then self.driveUsed[name]=(self.driveUsed[name] or 0)+math.max(0,value-self.driveLast[name]) end
+                    self.driveLast[name]=value
+                end
+            end
+        end
+        function dev:DriveRate(name)
+            if self.driveLast[name]==nil then return nil end
+            return (self.driveUsed[name] or 0)*3600/math.max(1,os.clock()-self.started)
+        end
+        function dev:CreatePanel()
+            if self.panel and self.panel.Parent then return end
+            local panel=Instance.new("Frame");panel.Name="DevControlPanel";panel.Size=UDim2.new(0,470,0,360);panel.Position=UDim2.new(0.5,-235,0.5,-180)
+            panel.BackgroundColor3=Color3.fromRGB(26,28,33);panel.BorderSizePixel=0;panel.Active=true;panel.Parent=ScreenGui
+            local title=Instance.new("TextLabel");title.Size=UDim2.new(1,-36,0,32);title.BackgroundTransparency=1;title.Text=ui.Tr("Control Panel  (?) - bug finding and fixing")
+            title.TextColor3=Color3.new(1,1,1);title.TextSize=14;title.Font=Enum.Font.GothamBold;title.Parent=panel
+            local close=Instance.new("TextButton");close.Position=UDim2.new(1,-30,0,3);close.Size=UDim2.new(0,26,0,26);close.Text="X";close.Parent=panel
+            close.MouseButton1Click:Connect(function() cfg.dev.showpanel=false;panel.Visible=false;if self.toggle then self.toggle.Set(false) end;saveConfig() end)
+            local scroll=Instance.new("ScrollingFrame");scroll.Position=UDim2.new(0,5,0,34);scroll.Size=UDim2.new(1,-10,1,-39);scroll.BackgroundTransparency=1;scroll.ScrollBarThickness=6;scroll.BorderSizePixel=0;scroll.Parent=panel
+            local text=Instance.new("TextLabel");text.Name="Diagnostics";text.Size=UDim2.new(1,-10,0,500);text.BackgroundTransparency=1;text.TextColor3=Color3.new(1,1,1)
+            text.TextSize=12;text.Font=Enum.Font.Code;text.TextWrapped=true;text.TextXAlignment=Enum.TextXAlignment.Left;text.TextYAlignment=Enum.TextYAlignment.Top;text.Parent=scroll
+            self.panel,self.text,self.scroll,self.title=panel,text,scroll,title
+            local drag,start,origin
+            title.Active=true
+            title.InputBegan:Connect(function(input)
+                if input.UserInputType==Enum.UserInputType.MouseButton1 or input.UserInputType==Enum.UserInputType.Touch then drag=true;start=input.Position;origin=panel.Position end
+            end)
+            connections:Add("devdrag",getService("UserInputService").InputChanged:Connect(function(input)
+                if drag and panel.Parent and (input.UserInputType==Enum.UserInputType.MouseMovement or input.UserInputType==Enum.UserInputType.Touch) then
+                    local delta=input.Position-start;panel.Position=UDim2.new(origin.X.Scale,origin.X.Offset+delta.X,origin.Y.Scale,origin.Y.Offset+delta.Y)
+                end
+            end))
+            connections:Add("devdragend",getService("UserInputService").InputEnded:Connect(function(input)
+                if input.UserInputType==Enum.UserInputType.MouseButton1 or input.UserInputType==Enum.UserInputType.Touch then drag=false end
+            end))
+        end
+        function dev:Update()
+            if not gameApi.ClientStatCache then return end
+            local counts=gameApi:Cache({"MiscInfo","DBDrives","Counts"});self:DriveSample(counts)
+            for name,label in pairs(self.driveLabels or {}) do
+                local rate=self:DriveRate(name)
+                label.Text=ui.Tr(name)..ui.Tr(" drives fed to Digital / hour: ")..(rate and string.format("%.1f",rate) or ui.Tr("unavailable"))
+            end
+            if not cfg.dev.showpanel then if self.panel then self.panel.Visible=false end;return end
+            self:CreatePanel();self.panel.Visible=true
+            if self.title then self.title.Text=ui.Tr("Control Panel  (?) - bug finding and fixing") end
+            local c=state.rbcCombat;local p=state.hiveProgression
+            local character=localPlayer.Character;local root=character and character:FindFirstChild("HumanoidRootPart");local humanoid=character and character:FindFirstChildOfClass("Humanoid")
+            local lines={ui.Tr("LIVE SCRIPT DECISIONS AND STATE"), ui.Tr("This is for bug finding and fixing."),
+            ui.Tr("Mode: ")..(state.stop and ui.Tr("STOPPED") or cfg.rbc.enabled and ui.Tr("RBC enabled") or ui.Tr("Normal farming")),
+            ui.Tr("Field: ")..tostring(currentFieldName),ui.Tr("Intent: ")..ui.Tr(tostring(c.intent or "none")),
+            ui.Tr("Movement owner: ")..(p.busy and ui.Tr("Progression") or state.fasttween and ui.Tr("Tween") or c.driving and ui.Tr("Combat") or ui.Tr("Farming")),
+            ui.Tr("WalkSpeed: ")..tostring(humanoid and humanoid.WalkSpeed)..ui.Tr(" | velocity: ")..(root and string.format("%.1f",c:Flat(root.AssemblyLinearVelocity).Magnitude) or ui.Tr("n/a")),
+            ui.Tr("Next movement delay: ")..string.format("%.2fs",math.max(0,(nextMoveTime or 0)-os.clock())),
+            ui.Tr("Target: ")..(c.target and c.target.Name or ui.Tr("none")),ui.Tr("Observed toxin shots: ")..tostring(#(c.toxins or {})),
+            ui.Tr("Field tokens: ")..c:FieldTokenCount(currentField)..ui.Tr(" | link threshold: ")..tostring(cfg.rbc.linkthreshold),
+            ui.Tr("Progression: ")..ui.Tr(tostring(p.message or "idle")),ui.Tr("Pending purchase: ")..(p.pendingPurchase and p.pendingPurchase.item or ui.Tr("none")),
+            ui.Tr("Treats spent: ")..p.spentTreats..ui.Tr(" | Jelly spent: ")..p.spentJelly,
+            ui.Tr("Farm flags: ")..(self.farmFlags or ui.Tr("none")),ui.Tr("Recent decisions (newest first):")}
+            for i=#self.history,math.max(1,#self.history-35),-1 do
+                local entry=self.history[i];table.insert(lines,string.format("[%5.1fs] %s",os.clock()-entry.time,entry.text))
+            end
+            self.text.Text=table.concat(lines,"\n")
+            self.text.Size=UDim2.new(1,-10,0,math.max(310,self.text.TextBounds.Y+15));self.scroll.CanvasSize=UDim2.new(0,0,0,self.text.Size.Y.Offset)
+        end
+    end
 do
 	local Home = controls.home.AddFolder("Home")
 	local uptimeLabel = Home.AddLabel("Uptime: 00:00:00")
@@ -65603,19 +69083,19 @@ do
 			end
 			local drivesHr = math.floor((earnedDrives / math.max(1, n)) * 3600 * 10 + 0.5) / 10
 			local isVI = cfg.misc and cfg.misc.viLanguage
-			uptimeLabel.Text = (isVI and "Thời gian chạy: " or "Uptime: ") .. formatTime(n)
-			serverUptimeLabel.Text = (isVI and "Server chạy: " or "Server Uptime: ") .. formatTime(workspace.ServerTime.Value)
-			sessionHoneyLabel.Text = (isVI and "Mật phiên này: " or "Session Honey: ") .. formatNumber(P)
-			honeyPerHourLabel.Text = (isVI and "Mật mỗi giờ: " or "Honey per Hour: ") .. formatNumber(H)
-			drivesPerHrLabel.Text = (isVI and "Drive/giờ: " or "Drives/hr: ") .. tostring(drivesHr)
-			digitalDrivesLabel.Text = (isVI and "Drive đã cho Digital: " or "Digital Drives: ") .. tostring(fedDrives)
+			uptimeLabel.Text = (isVI and "Thá»i gian cháº¡y: " or "Uptime: ") .. formatTime(n)
+			serverUptimeLabel.Text = (isVI and "Server cháº¡y: " or "Server Uptime: ") .. formatTime(workspace.ServerTime.Value)
+			sessionHoneyLabel.Text = (isVI and "Máº­t phiÃªn nÃ y: " or "Session Honey: ") .. formatNumber(P)
+			honeyPerHourLabel.Text = (isVI and "Máº­t má»—i giá»: " or "Honey per Hour: ") .. formatNumber(H)
+			drivesPerHrLabel.Text = (isVI and "Drive/giá»: " or "Drives/hr: ") .. tostring(drivesHr)
+			digitalDrivesLabel.Text = (isVI and "Drive Ä‘Ã£ cho Digital: " or "Digital Drives: ") .. tostring(fedDrives)
 			if uiParts and uiParts.honeyPill then
 				uiParts.honeyPill.Text = formatNumber(H) .. "/hr"
 			end
 		end
 	end)
 
-	Home.AddSwitch("Giao diện Tiếng Việt (100%)", function(v)
+	Home.AddSwitch("Giao diá»‡n Tiáº¿ng Viá»‡t (100%)", function(v)
 		if kaitunStatus and kaitunStatus.applyUILanguage then
 			kaitunStatus.applyUILanguage(v, uptimeLabel)
 		end
@@ -68127,110 +71607,110 @@ end
 
 kaitunStatus.origUITexts = kaitunStatus.origUITexts or {}
 kaitunStatus.viDict = {
-	["Home"] = "Trang chủ",
-	["Farming"] = "Farm Phấn",
-	["Autofarm"] = "Tự động Farm",
-	["Combat"] = "Chiến đấu",
-	["Quests"] = "Nhiệm vụ",
-	["Planters"] = "Chậu trồng",
-	["Toys"] = "Đồ chơi",
-	["Progression"] = "Tiến trình",
-	["Puffshrooms"] = "Nấm Puff",
-	["Sprouts"] = "Mầm Sprout",
+	["Home"] = "Trang chá»§",
+	["Farming"] = "Farm Pháº¥n",
+	["Autofarm"] = "Tá»± Ä‘á»™ng Farm",
+	["Combat"] = "Chiáº¿n Ä‘áº¥u",
+	["Quests"] = "Nhiá»‡m vá»¥",
+	["Planters"] = "Cháº­u trá»“ng",
+	["Toys"] = "Äá»“ chÆ¡i",
+	["Progression"] = "Tiáº¿n trÃ¬nh",
+	["Puffshrooms"] = "Náº¥m Puff",
+	["Sprouts"] = "Máº§m Sprout",
 	["Robo Bear"] = "Robo Bear",
-	["Settings"] = "Cài đặt",
+	["Settings"] = "CÃ i Ä‘áº·t",
 	["Webhook"] = "Webhook",
-	["Misc"] = "Khác",
-	["Stop Everything"] = "Dừng tất cả",
-	["Enable Autofarm"] = "Bật Tự động Farm",
-	["Field"] = "Bãi hoa",
-	["Auto Sprinklers"] = "Tự đặt Sprinkler",
-	["Farm Petals"] = "Nhặt Cánh hoa",
-	["Farm Bubbles"] = "Nổ Bong bóng",
-	["Farm Coconuts"] = "Nhặt Dừa",
-	["Farm Combo Coconuts"] = "Nhặt Dừa Combo",
-	["Maximum Combo Amount"] = "Số Combo tối đa",
-	["Change Field During Combo (Alt)"] = "Đổi bãi khi Combo (Alt)",
-	["Farm Duped Tokens"] = "Nhặt Token nhân bản",
-	["Smiley Token Wait Duration (secs)"] = "Thời gian chờ Smiley (giây)",
-	["High-Pollen Flower Priority"] = "Ưu tiên cụm hoa nhiều phấn",
-	["Flower Scan Radius"] = "Bán kính quét hoa",
-	["Drop Goo Under Smiley"] = "Rải Goo dưới Smiley",
-	["Smiley Buff Wait"] = "Chờ Buff trước Smiley",
-	["Farm Fires"] = "Chạm Lửa",
-	["Farm Fireflies"] = "Bắt Đom đóm",
-	["Farm Fuzz Bombs"] = "Nhặt Fuzz Bomb",
-	["Farm Leaves"] = "Nhặt Lá",
-	["Farm Puffshrooms"] = "Farm Nấm Puff",
-	["High Level Priority"] = "Ưu tiên Level cao",
-	["Maintain 100x Blessing"] = "Giữ 100x Blessing",
-	["Minimum Level"] = "Level tối thiểu",
-	["Maximum Level"] = "Level tối đa",
-	["Minimum Time (seconds)"] = "Thời gian tối thiểu (giây)",
-	["Minimum Rarity"] = "Độ hiếm tối thiểu",
-	["Allowed Fields"] = "Bãi cho phép",
-	["Priority Fields"] = "Bãi ưu tiên",
-	["Chase to 15-Bee Zone"] = "Đuổi Nấm về khu 15 Ong",
-	["Chase Priority Field"] = "Bãi ưu tiên khi đuổi",
-	["Chase Switch Timer (secs)"] = "Hẹn giờ đổi bãi (giây)",
-	["Ignore Everything for Puff"] = "Bỏ qua mọi thứ để cày Puff",
-	["Ignore Everything by Rarity"] = "Bỏ qua theo độ hiếm",
-	["Highlight Rare Tokens"] = "Làm nổi bật Token hiếm",
-	["Auto Progression"] = "Tự động Tiến trình",
-	["Show Blender Messages"] = "Hiện thông báo Blender",
-	["Material Burst Mode"] = "Chế độ Bứt tốc Nguyên liệu",
-	["Import Route"] = "Nhập Lộ trình",
-	["Export Route"] = "Xuất Lộ trình",
-	["Reset Route"] = "Đặt lại Lộ trình",
-	["Auto RBC"] = "Tự động RBC",
-	["Preset"] = "Cấu hình màu",
-	["Drives To Buy"] = "Drive cần mua",
-	["Drives To Use"] = "Drive sẽ dùng",
-	["Use Drives On Rounds"] = "Dùng Drive ở Round",
-	["Quit After Round"] = "Thoát sau Round",
-	["Disable RBC After Round"] = "Tắt RBC sau Round",
-	["Maximum Round"] = "Round tối đa",
-	["Auto Buy Robo Pass"] = "Tự mua Robo Pass",
-	["Maintain 10x Precision"] = "Giữ 10x Precision",
-	["Reroll Bees For Digital"] = "Reroll Ong lấy Digital",
-	["Kill Gold Cogmowers"] = "Diệt Gold Cogmower",
-	["Track Mobs"] = "Theo dõi Quái",
-	["Auto Use Materials"] = "Tự dùng Nguyên liệu",
-	["Retreat on Low HP"] = "Rút lui khi máu thấp",
-	["Avoid Mob Clusters"] = "Tránh cụm đông quái",
-	["Best Blue Field"] = "Bãi Xanh tốt nhất",
-	["Best Red Field"] = "Bãi Đỏ tốt nhất",
-	["Best White Field"] = "Bãi Trắng tốt nhất",
-	["Goo Method"] = "Cách rải Goo",
-	["Auto Homepage"] = "Tự mở Trang chủ",
-	["Choose Highest Cog Quest"] = "Chọn Quest nhiều Cog nhất",
-	["Allow Convert For Cogs"] = "Cho phép Convert lấy Cog",
-	["Reroll If Hive Color Not Met"] = "Reroll nếu sai màu Hive",
-	["Round Quest Priority (R20-21)"] = "Ưu tiên Quest/Bãi theo Round (R20-21)",
-	["Optimize Round 25"] = "Tối ưu Round 25 hằng ngày",
-	["I Have Fuzzy Alt"] = "Tôi có acc phụ Fuzzy",
-	["Buy Cog Upgrades"] = "Mua nâng cấp Cog",
-	["Auto Buy Upgrades"] = "Tự mua Nâng cấp",
-	["Smart Cog Buy"] = "Mua nâng cấp Cog thông minh",
+	["Misc"] = "KhÃ¡c",
+	["Stop Everything"] = "Dá»«ng táº¥t cáº£",
+	["Enable Autofarm"] = "Báº­t Tá»± Ä‘á»™ng Farm",
+	["Field"] = "BÃ£i hoa",
+	["Auto Sprinklers"] = "Tá»± Ä‘áº·t Sprinkler",
+	["Farm Petals"] = "Nháº·t CÃ¡nh hoa",
+	["Farm Bubbles"] = "Ná»• Bong bÃ³ng",
+	["Farm Coconuts"] = "Nháº·t Dá»«a",
+	["Farm Combo Coconuts"] = "Nháº·t Dá»«a Combo",
+	["Maximum Combo Amount"] = "Sá»‘ Combo tá»‘i Ä‘a",
+	["Change Field During Combo (Alt)"] = "Äá»•i bÃ£i khi Combo (Alt)",
+	["Farm Duped Tokens"] = "Nháº·t Token nhÃ¢n báº£n",
+	["Smiley Token Wait Duration (secs)"] = "Thá»i gian chá» Smiley (giÃ¢y)",
+	["High-Pollen Flower Priority"] = "Æ¯u tiÃªn cá»¥m hoa nhiá»u pháº¥n",
+	["Flower Scan Radius"] = "BÃ¡n kÃ­nh quÃ©t hoa",
+	["Drop Goo Under Smiley"] = "Ráº£i Goo dÆ°á»›i Smiley",
+	["Smiley Buff Wait"] = "Chá» Buff trÆ°á»›c Smiley",
+	["Farm Fires"] = "Cháº¡m Lá»­a",
+	["Farm Fireflies"] = "Báº¯t Äom Ä‘Ã³m",
+	["Farm Fuzz Bombs"] = "Nháº·t Fuzz Bomb",
+	["Farm Leaves"] = "Nháº·t LÃ¡",
+	["Farm Puffshrooms"] = "Farm Náº¥m Puff",
+	["High Level Priority"] = "Æ¯u tiÃªn Level cao",
+	["Maintain 100x Blessing"] = "Giá»¯ 100x Blessing",
+	["Minimum Level"] = "Level tá»‘i thiá»ƒu",
+	["Maximum Level"] = "Level tá»‘i Ä‘a",
+	["Minimum Time (seconds)"] = "Thá»i gian tá»‘i thiá»ƒu (giÃ¢y)",
+	["Minimum Rarity"] = "Äá»™ hiáº¿m tá»‘i thiá»ƒu",
+	["Allowed Fields"] = "BÃ£i cho phÃ©p",
+	["Priority Fields"] = "BÃ£i Æ°u tiÃªn",
+	["Chase to 15-Bee Zone"] = "Äuá»•i Náº¥m vá» khu 15 Ong",
+	["Chase Priority Field"] = "BÃ£i Æ°u tiÃªn khi Ä‘uá»•i",
+	["Chase Switch Timer (secs)"] = "Háº¹n giá» Ä‘á»•i bÃ£i (giÃ¢y)",
+	["Ignore Everything for Puff"] = "Bá» qua má»i thá»© Ä‘á»ƒ cÃ y Puff",
+	["Ignore Everything by Rarity"] = "Bá» qua theo Ä‘á»™ hiáº¿m",
+	["Highlight Rare Tokens"] = "LÃ m ná»•i báº­t Token hiáº¿m",
+	["Auto Progression"] = "Tá»± Ä‘á»™ng Tiáº¿n trÃ¬nh",
+	["Show Blender Messages"] = "Hiá»‡n thÃ´ng bÃ¡o Blender",
+	["Material Burst Mode"] = "Cháº¿ Ä‘á»™ Bá»©t tá»‘c NguyÃªn liá»‡u",
+	["Import Route"] = "Nháº­p Lá»™ trÃ¬nh",
+	["Export Route"] = "Xuáº¥t Lá»™ trÃ¬nh",
+	["Reset Route"] = "Äáº·t láº¡i Lá»™ trÃ¬nh",
+	["Auto RBC"] = "Tá»± Ä‘á»™ng RBC",
+	["Preset"] = "Cáº¥u hÃ¬nh mÃ u",
+	["Drives To Buy"] = "Drive cáº§n mua",
+	["Drives To Use"] = "Drive sáº½ dÃ¹ng",
+	["Use Drives On Rounds"] = "DÃ¹ng Drive á»Ÿ Round",
+	["Quit After Round"] = "ThoÃ¡t sau Round",
+	["Disable RBC After Round"] = "Táº¯t RBC sau Round",
+	["Maximum Round"] = "Round tá»‘i Ä‘a",
+	["Auto Buy Robo Pass"] = "Tá»± mua Robo Pass",
+	["Maintain 10x Precision"] = "Giá»¯ 10x Precision",
+	["Reroll Bees For Digital"] = "Reroll Ong láº¥y Digital",
+	["Kill Gold Cogmowers"] = "Diá»‡t Gold Cogmower",
+	["Track Mobs"] = "Theo dÃµi QuÃ¡i",
+	["Auto Use Materials"] = "Tá»± dÃ¹ng NguyÃªn liá»‡u",
+	["Retreat on Low HP"] = "RÃºt lui khi mÃ¡u tháº¥p",
+	["Avoid Mob Clusters"] = "TrÃ¡nh cá»¥m Ä‘Ã´ng quÃ¡i",
+	["Best Blue Field"] = "BÃ£i Xanh tá»‘t nháº¥t",
+	["Best Red Field"] = "BÃ£i Äá» tá»‘t nháº¥t",
+	["Best White Field"] = "BÃ£i Tráº¯ng tá»‘t nháº¥t",
+	["Goo Method"] = "CÃ¡ch ráº£i Goo",
+	["Auto Homepage"] = "Tá»± má»Ÿ Trang chá»§",
+	["Choose Highest Cog Quest"] = "Chá»n Quest nhiá»u Cog nháº¥t",
+	["Allow Convert For Cogs"] = "Cho phÃ©p Convert láº¥y Cog",
+	["Reroll If Hive Color Not Met"] = "Reroll náº¿u sai mÃ u Hive",
+	["Round Quest Priority (R20-21)"] = "Æ¯u tiÃªn Quest/BÃ£i theo Round (R20-21)",
+	["Optimize Round 25"] = "Tá»‘i Æ°u Round 25 háº±ng ngÃ y",
+	["I Have Fuzzy Alt"] = "TÃ´i cÃ³ acc phá»¥ Fuzzy",
+	["Buy Cog Upgrades"] = "Mua nÃ¢ng cáº¥p Cog",
+	["Auto Buy Upgrades"] = "Tá»± mua NÃ¢ng cáº¥p",
+	["Smart Cog Buy"] = "Mua nÃ¢ng cáº¥p Cog thÃ´ng minh",
 	["Reroll After Buying"] = "Reroll sau khi mua",
 	["Bosses"] = "Boss",
-	["Monsters"] = "Quái thường",
-	["Hive"] = "Tổ ong",
-	["Convert"] = "Đổi mật",
-	["Boosters"] = "Máy Boost",
-	["Dispensers"] = "Máy phát quà",
-	["Badges"] = "Huy hiệu",
+	["Monsters"] = "QuÃ¡i thÆ°á»ng",
+	["Hive"] = "Tá»• ong",
+	["Convert"] = "Äá»•i máº­t",
+	["Boosters"] = "MÃ¡y Boost",
+	["Dispensers"] = "MÃ¡y phÃ¡t quÃ ",
+	["Badges"] = "Huy hiá»‡u",
 }
 kaitunStatus.viPrefixes = {
-	{ en = "Uptime: ", vi = "Thời gian chạy: " },
-	{ en = "Server Uptime: ", vi = "Server chạy: " },
-	{ en = "Session Honey: ", vi = "Mật phiên này: " },
-	{ en = "Honey per Hour: ", vi = "Mật mỗi giờ: " },
-	{ en = "Drives/hr: ", vi = "Drive/giờ: " },
-	{ en = "Digital Drives: ", vi = "Drive đã cho Digital: " },
-	{ en = "Next item: ", vi = "Mục tiếp theo: " },
-	{ en = "Next hive slot: ", vi = "Ô ong tiếp theo: " },
-	{ en = "Status: ", vi = "Trạng thái: " },
+	{ en = "Uptime: ", vi = "Thá»i gian cháº¡y: " },
+	{ en = "Server Uptime: ", vi = "Server cháº¡y: " },
+	{ en = "Session Honey: ", vi = "Máº­t phiÃªn nÃ y: " },
+	{ en = "Honey per Hour: ", vi = "Máº­t má»—i giá»: " },
+	{ en = "Drives/hr: ", vi = "Drive/giá»: " },
+	{ en = "Digital Drives: ", vi = "Drive Ä‘Ã£ cho Digital: " },
+	{ en = "Next item: ", vi = "Má»¥c tiáº¿p theo: " },
+	{ en = "Next hive slot: ", vi = "Ã” ong tiáº¿p theo: " },
+	{ en = "Status: ", vi = "Tráº¡ng thÃ¡i: " },
 }
 
 function kaitunStatus.translateLabelObject(obj, isVI)
@@ -68761,7 +72241,7 @@ function kaitunStatus.trackRareDropWebhook(stats)
 		if cur > prev then
 			local delta = cur - prev
 			local src = tostring(state.status or cfg.autofarm.field1 or "Unknown")
-			local msg = string.format("🎁 Rare Drop: **+%d %s** (Total: %d)\nSource/Context: `%s`", delta, k, cur, src)
+			local msg = string.format("ðŸŽ Rare Drop: **+%d %s** (Total: %d)\nSource/Context: `%s`", delta, k, cur, src)
 			logger.log("[Rare Drop]", string.format("+%d %s (%s)", delta, k, src))
 			if cfg.webhook and cfg.webhook.enabled and cfg.webhook.url ~= "" and discord and discord.Send then
 				pcall(discord.Send, "Atlas Kaitun Rare Drop", msg)
@@ -70393,11 +73873,11 @@ which bees and get all 3 targets if
 					task.wait(5)
 
 					while task.wait(1) do
-						commandoLabel.Text = "Commando Chick: " .. (mobCooldown(monsterSpawners["Commando Chick"], true) or "✅")
-						crabLabel.Text = "Coconut Crab: " .. (mobCooldown(monsterSpawners.CoconutCrab, true) or "✅")
-						tunnelBearLabel.Text = "Tunnel Bear: " .. (mobCooldown(monsterSpawners.TunnelBear, true) or "✅")
-						kingBeetleLabel.Text = "King Beetle: " .. (mobCooldown(monsterSpawners["King Beetle Cave"], true) or "✅")
-						snailLabel.Text = "Stump Snail: " .. (mobCooldown(monsterSpawners.StumpSnail, true) or "✅")
+						commandoLabel.Text = "Commando Chick: " .. (mobCooldown(monsterSpawners["Commando Chick"], true) or "âœ…")
+						crabLabel.Text = "Coconut Crab: " .. (mobCooldown(monsterSpawners.CoconutCrab, true) or "âœ…")
+						tunnelBearLabel.Text = "Tunnel Bear: " .. (mobCooldown(monsterSpawners.TunnelBear, true) or "âœ…")
+						kingBeetleLabel.Text = "King Beetle: " .. (mobCooldown(monsterSpawners["King Beetle Cave"], true) or "âœ…")
+						snailLabel.Text = "Stump Snail: " .. (mobCooldown(monsterSpawners.StumpSnail, true) or "âœ…")
 					end
 				end)
 
@@ -71278,6 +74758,376 @@ which bees and get all 3 targets if
 			end
 
 			do
+            do
+                local pb = state.bluePlaybook
+                local pbFolder = controls.progression.AddFolder("Build Profile & Playbook")
+                pbFolder.AddDropdown("Target Build", { "Custom", "Blue" }, nil, function()
+                    pb:Evaluate(true)
+                end, "progression", "targetbuild")
+                pbFolder.AddSwitch("Auto Playbook", function(enabled)
+                    if enabled then pb:Evaluate(true) else pb:RefreshStatus() end
+                end, "progression", "autoplaybook")
+                pb.statusLabel = pbFolder.AddLabel("")
+                pb.statusLabel.TextWrapped = true
+                pb.statusLabel.Size = UDim2.new(1, 0, 0, 34)
+                pbFolder.AddButton("Run Playbook Step Now", function()
+                    pb:RunNow()
+                end, 180)
+                pbFolder.AddSwitch("Auto Purchase & Craft (RJ)", function() pb:Evaluate(true) end, "progression", "pbpurchase")
+                pbFolder.AddSwitch("Auto Quest Progression", function() pb:Evaluate(true) end, "progression", "pbquests")
+                pbFolder.AddSwitch("Auto Combat Gates", function() pb:Evaluate(true) end, "progression", "pbcombat")
+                pbFolder.AddSwitch("Auto Toys & Boosters", function() pb:Evaluate(true) end, "progression", "pbtoys")
+                pbFolder.AddSwitch("Auto Hive, Star Treat & SSA", function() pb:Evaluate(true) end, "progression", "pbhive")
+                ui.OnLanguageChange(function()
+                    pb:RenderStatus()
+                end)
+                pb:RenderStatus()
+                pbFolder.Toggle(true, true)
+            end
+            do
+                local builder = state.routeBuilder
+                local folder = controls.progression.AddFolder("Route Builder")
+                controls["Auto Progression"] = folder.AddSwitch("Auto Progression", nil, "toys", "prog")
+                folder.AddButton("Auto-detect route", function()
+                    local accepted, message = builder:DetectRoute()
+                    ui.Notify("Auto-detect Route", message)
+                end, 180)
+                local anchor = folder.AddLabel("")
+                local host = Instance.new("Frame")
+                host.Name = "ProgressionRouteBuilder"
+                host.BackgroundTransparency = 1
+                host.Size = UDim2.new(1, 0, 0, 625)
+                host.Parent = anchor.Parent
+                anchor:Destroy()
+                local ink = Color3.fromRGB(231, 236, 244)
+                local muted = Color3.fromRGB(161, 174, 192)
+                local panel = Color3.fromRGB(28, 34, 46)
+                local accent = Color3.fromRGB(85, 184, 156)
+                local function text(parent, value, x, y, width, height)
+                    local label = Instance.new("TextLabel")
+                    label.BackgroundTransparency = 1
+                    label.Font = Enum.Font.Gotham
+                    label.TextSize = 12
+                    label.TextColor3 = ink
+                    label.TextXAlignment = Enum.TextXAlignment.Left
+                    label.TextYAlignment = Enum.TextYAlignment.Center
+                    label.TextWrapped = true
+                    label.Text = value
+                    label.Position = UDim2.fromOffset(x, y)
+                    label.Size = UDim2.new(width, -x, 0, height)
+                    label.Parent = parent
+                    return label
+                end
+                local function rounded(object)
+                    local corner = Instance.new("UICorner")
+                    corner.CornerRadius = UDim.new(0, 6)
+                    corner.Parent = object
+                end
+                local function button(parent, value, position, size, callback)
+                    local control = Instance.new("TextButton")
+                    control.Position, control.Size = position, size
+                    control.BackgroundColor3 = panel
+                    control.TextColor3 = ink
+                    control.Font = Enum.Font.Gotham
+                    control.TextSize = 11
+                    control.TextWrapped = true
+                    control.Text = value
+                    control.Parent = parent
+                    rounded(control)
+                    control.Activated:Connect(callback)
+                    return control
+                end
+                local function input(parent, placeholder, value, position, size, callback)
+                    local box = Instance.new("TextBox")
+                    box.Position, box.Size = position, size
+                    box.BackgroundColor3 = panel
+                    box.TextColor3 = ink
+                    box.PlaceholderColor3 = muted
+                    box.Font, box.TextSize = Enum.Font.Gotham, 12
+                    box.ClearTextOnFocus = false
+                    box.Text, box.PlaceholderText = value or "", placeholder
+                    box.Parent = parent
+                    rounded(box)
+                    if callback then box.FocusLost:Connect(function() callback(box.Text) end) end
+                    return box
+                end
+                local function viewport(y, height)
+                    local frame = Instance.new("ScrollingFrame")
+                    frame.Position = UDim2.fromOffset(0, y)
+                    frame.Size = UDim2.new(1, 0, 0, height)
+                    frame.BackgroundTransparency, frame.BorderSizePixel = 1, 0
+                    frame.ScrollBarThickness = 3
+                    frame.AutomaticCanvasSize = Enum.AutomaticSize.Y
+                    frame.CanvasSize = UDim2.new()
+                    frame.Parent = host
+                    return frame
+                end
+                local config = builder:Config()
+                local redraw
+                local function changed()
+                    remoteData.time = nil
+                    builder.farmField = nil
+                    saveConfig()
+                    if redraw then redraw() end
+                end
+                local enable = button(host, "", UDim2.fromOffset(0, 0), UDim2.new(1, 0, 0, 30), function()
+                    config = builder:Config()
+                    config.enabled = not config.enabled
+                    changed()
+                end)
+                builder.statusLabel = text(host, ui.Tr(builder.status), 2, 36, 1, 35)
+                builder.statusLabel.TextColor3 = muted
+                local yourRouteLabel = text(host, ui.Tr("YOUR ROUTE"), 2, 77, 1, 20)
+                local list = viewport(101, 235)
+                local layout = Instance.new("UIListLayout")
+                layout.Padding = UDim.new(0, 7)
+                layout.SortOrder = Enum.SortOrder.LayoutOrder
+                layout.Parent = list
+                local empty = text(list, ui.Tr("Add gear below, or add a bee target. Steps run from top to bottom."), 6, 0, 1, 50)
+                local bees = input(host, ui.Tr("Bee target"), "25", UDim2.fromOffset(0, 345), UDim2.new(0.4, -4, 0, 30))
+                local addBeeBtn = button(host, ui.Tr("+ Bee step"), UDim2.new(0.4, 3, 0, 345), UDim2.new(0.6, -3, 0, 30), function()
+                    local count = tonumber(bees.Text)
+                    if not count then ui.Notify("Route Builder", "Enter a bee target from 1 to 50."); return end
+                    table.insert(builder:Config().steps, {Kind = "Bees", Count = math.clamp(math.floor(count), 1, 50)})
+                    changed()
+                end)
+                local addGearLabel = text(host, ui.Tr("ADD GEAR"), 2, 382, 1, 20)
+                local search = input(host, ui.Tr("Search gear, tools or planters"), "", UDim2.fromOffset(0, 406), UDim2.new(1, 0, 0, 30))
+                local catalog = viewport(443, 135)
+                local grid = Instance.new("UIGridLayout")
+                grid.CellSize = UDim2.new(0.5, -5, 0, 38)
+                grid.CellPadding = UDim2.fromOffset(7, 7)
+                grid.SortOrder = Enum.SortOrder.LayoutOrder
+                grid.Parent = catalog
+                local names = {}
+                for _, family in pairs(remoteData.items) do for _, name in ipairs(family) do table.insert(names, name) end end
+                table.sort(names)
+                local function drawCatalog()
+                    for _, child in ipairs(catalog:GetChildren()) do if child:IsA("GuiObject") then child:Destroy() end end
+                    local query = string.lower(search.Text)
+                    for index, name in ipairs(names) do
+                        if query == "" or string.find(string.lower(name), query, 1, true) then
+                            local tile = button(catalog, "+ " .. name, UDim2.new(), UDim2.new(), function()
+                                table.insert(builder:Config().steps, {Kind = "Gear", Item = name, Craft = false, Tickets = false})
+                                changed()
+                            end)
+                            tile.LayoutOrder = index
+                        end
+                    end
+                end
+                search:GetPropertyChangedSignal("Text"):Connect(drawCatalog)
+                local exportRouteBtn = button(host, ui.Tr("Export route"), UDim2.fromOffset(0, 590), UDim2.new(0.5, -4, 0, 28), function()
+                    setclipboard(HttpService:JSONEncode({Version = 2, Builder = builder:Config()}))
+                    ui.Notify("Route Builder", "Route copied. Import Route accepts this export.")
+                end)
+                local copyRouteBtn = button(host, ui.Tr("Copy existing route"), UDim2.new(0.5, 3, 0, 590), UDim2.new(0.5, -3, 0, 28), function()
+                    local steps = builder:Config().steps
+                    for _, row in ipairs(cfg.toys.route or remoteData.default) do
+                        if row.Type == "Bees" then
+                            table.insert(steps, {Kind = "Bees", Count = math.clamp(tonumber(row.Data) or 25, 1, 50)})
+                        elseif row.Type == "Purchase" then
+                            for _, name in ipairs(type(row.Data) == "table" and row.Data or {row.Data}) do
+                                if builder:Package(name) then table.insert(steps, {Kind = "Gear", Item = name, Craft = row.Craft == true, Tickets = row.BlenderTickets == true}) end
+                            end
+                        end
+                    end
+                    changed()
+                end)
+                redraw = function()
+                    config = builder:Config()
+                    enable.Text = (config.enabled and "[x] " or "[ ] ") .. ui.Tr("Use this ordered route")
+                    enable.BackgroundColor3 = config.enabled and Color3.fromRGB(35, 84, 73) or panel
+                    for _, child in ipairs(list:GetChildren()) do if child:IsA("Frame") then child:Destroy() end end
+                    empty.Visible = #config.steps == 0
+                    local data = gameApi:Cache()
+                    local count = 0
+                    for _, column in pairs(data.Honeycomb or {}) do for _ in pairs(column) do count += 1 end end
+                    for index, step in ipairs(config.steps) do
+                        local card = Instance.new("Frame")
+                        card.Name, card.LayoutOrder = "RouteStep", index
+                        card.Size = UDim2.new(1, -5, 0, step.Kind == "Gear" and 92 or 72)
+                        card.BackgroundColor3 = panel
+                        card.Parent = list
+                        rounded(card)
+                        local done = builder:Complete(step, data, count)
+                        local title = text(card, string.format("%02d   %s", index, step.Kind == "Bees" and ui.Tr("Reach " .. step.Count .. " bees") or step.Item), 9, 5, 1, 23)
+                        title.Size = UDim2.new(1, -94, 0, 25)
+                        title.TextColor3 = done and accent or ink
+                        local function swap(offset)
+                            local destination = index + offset
+                            if destination >= 1 and destination <= #config.steps then
+                                config.steps[index], config.steps[destination] = config.steps[destination], config.steps[index]
+                                changed()
+                            end
+                        end
+                        button(card, ui.Tr("Up"), UDim2.new(1, -81, 0, 6), UDim2.fromOffset(24, 23), function() swap(-1) end)
+                        button(card, ui.Tr("Dn"), UDim2.new(1, -55, 0, 6), UDim2.fromOffset(24, 23), function() swap(1) end)
+                        button(card, ui.Tr("X"), UDim2.new(1, -29, 0, 6), UDim2.fromOffset(23, 23), function() table.remove(config.steps, index); changed() end)
+                        button(card, (step.Enabled ~= false and "[x] " or "[ ] ") .. ui.Tr(done and "Owned / reached" or "Enabled"), UDim2.fromOffset(8, 35), UDim2.new(0.55, -12, 0, 24), function()
+                            step.Enabled = step.Enabled == false
+                            changed()
+                        end)
+                        if step.Kind == "Gear" then
+                            button(card, (step.Craft and "[x] " or "[ ] ") .. ui.Tr("Craft"), UDim2.fromOffset(8, 63), UDim2.new(0.5, -12, 0, 23), function() step.Craft = not step.Craft; changed() end)
+                            local ticket = button(card, (step.Tickets and "[x] " or "[ ] ") .. ui.Tr("Tickets"), UDim2.new(0.5, 0, 0, 63), UDim2.new(0.5, -8, 0, 23), function()
+                                step.Tickets = not step.Tickets
+                                if step.Tickets then step.Craft = true end
+                                changed()
+                            end)
+                            ticket.TextColor3 = step.Craft and ink or muted
+                        else
+                            input(card, ui.Tr("Bees"), tostring(step.Count), UDim2.new(0.6, 0, 0, 35), UDim2.new(0.4, -8, 0, 24), function(value)
+                                local number = tonumber(value)
+                                if number then step.Count = math.clamp(math.floor(number), 1, 50); changed() end
+                            end)
+                        end
+                    end
+                    folder.Refresh()
+                end
+                builder.Render = redraw
+                ui.OnLanguageChange(function()
+                    yourRouteLabel.Text = ui.Tr("YOUR ROUTE")
+                    empty.Text = ui.Tr("Add gear below, or add a bee target. Steps run from top to bottom.")
+                    bees.PlaceholderText = ui.Tr("Bee target")
+                    addBeeBtn.Text = ui.Tr("+ Bee step")
+                    addGearLabel.Text = ui.Tr("ADD GEAR")
+                    search.PlaceholderText = ui.Tr("Search gear, tools or planters")
+                    exportRouteBtn.Text = ui.Tr("Export route")
+                    copyRouteBtn.Text = ui.Tr("Copy existing route")
+                    builder:Status(builder.status)
+                    redraw()
+                end)
+                folder.AddTextBox("Paste exported route", function(value)
+                    local ok, decoded = pcall(HttpService.JSONDecode, HttpService, value)
+                    if not ok or type(decoded) ~= "table" or decoded.Version ~= 2 then
+                        ui.Notify("Route Builder", "Paste a route exported by Route Builder.")
+                        return
+                    end
+                    local accepted, message = builder:Import(decoded.Builder)
+                    ui.Notify("Route Builder", accepted and "Route imported." or message)
+                end, nil, nil, {Clear = true, Size = 220})
+                drawCatalog()
+                redraw()
+                folder.Toggle(true, true)
+            end
+            do
+                local folder = controls.progression.AddFolder("Amulet Progression", true)
+                local progression = state.amuletProgression
+                progression.switches = {}
+                folder.AddSwitch("Amulet Progression", function(enabled) progression:SetEnabled(enabled) end, "progression", "amuletprogression", {
+                Tooltip = "Runs independently of gear progression. Enabling with no types selected selects Ant, Moon, and Star. All options start off in a new config.",
+                })
+                local function changed() progression.nextCheck = nil end
+                progression.switches.amuletant = folder.AddSwitch("Get Ant Amulet at 20 Bees", changed, "progression", "amuletant")
+                progression.switches.amuletmoon = folder.AddSwitch("Get First Moon Amulet", changed, "progression", "amuletmoon")
+                progression.switches.amuletstar = folder.AddSwitch("Upgrade Star Amulet Once Per Tier", changed, "progression", "amuletstar", {
+                Tooltip = "Checks your equipped tier and generator requirements. Generates each new tier once and accepts the replacement. History is saved per account across configurations.",
+                })
+                state.amuletProgression.label = folder.AddLabel(ui.Tr(state.amuletProgression.status))
+                state.amuletProgression.label.TextWrapped = true
+                state.amuletProgression.label.Size = UDim2.new(1, 0, 0, 38)
+                ui.OnLanguageChange(function()
+                    state.amuletProgression:Status(state.amuletProgression.status)
+                end)
+            end
+                do
+                    local p=state.hiveProgression
+                    local tab=controls.progression
+                    local general=tab.AddFolder("SSA and Hive Color",true)
+                    p.statusLabel=general.AddLabel("Progression ready")
+                    p.giftedLabel=general.AddLabel("Gifted types observed: waiting for hive")
+                    controls["Auto Progress Towards SSA"]=general.AddSwitch("Auto Progress Towards SSA",nil,"progression","ssa",{Tooltip="Rolls surplus ungifted bees one jelly at a time. Never replaces gifted, mythic or event bees. Royal Jelly alone cannot produce all 40 gifted types."})
+                    general.AddLabel("All gifted, mythic and event bees are protected.")
+                    general.AddSwitch("Auto Preferred Hive Color",nil,"progression","prefercolor")
+                    general.AddDropdown("Early Game Hive Color",{"Blue","Red","White"},nil,nil,"progression","color")
+                    general.AddSwitch("Keep Frosty and Bubble Bees",nil,"progression","keepblue",{Tooltip="Blue preset keeps four ungifted Frostys and four ungifted Bubbles unless you set custom counts. Gifted bees always stay protected."})
+                    general.AddSlider("Royal Jelly Budget Per Execution",nil,0,10000,"progression","jellybudget",{Left=true})
+                    general.AddSlider("Royal Jelly Reserve",nil,0,10000,"progression","jellyreserve",{Left=true})
+                    local function countsFolder(title,key,selection,sliderkey,gifted)
+                        local f=tab.AddFolder(title)
+                        f.AddDropdown("Bee Types To Keep",p.types,nil,nil,"progression",selection,{Multiple=true})
+                        f.AddSlider("Number To Keep Of EACH Selected Type",nil,0,50,"progression",sliderkey,{Left=true})
+                        f.AddButton("Apply Count To Selected Bees",function()
+                            local count=p:ApplySelectedCounts(key,cfg.progression[selection],cfg.progression[sliderkey])
+                            saveConfig();ui.Notify("Progression",count>0 and ("Saved keep counts for "..count.." bee types") or "Select at least one bee type")
+                        end)
+                        f.AddButton("View Saved Keep Counts",function()
+                            local rows={};for _,kind in ipairs(p.types) do if cfg.progression[key][kind]~=nil then table.insert(rows,kind..": "..cfg.progression[key][kind]) end end
+                            ui.Notify(title,#rows>0 and table.concat(rows,", ") or "Using default keep counts")
+                        end)
+                        f.AddLabel("Select multiple types, set a count, then Apply.")
+                        f.AddLabel("Other saved bee counts stay unchanged.")
+                        f.AddLabel("0 allows replacement only when the bee is ungifted.")
+                        f.AddLabel("Gifted quotas are goals; existing gifted bees stay protected.")
+                    end
+                    countsFolder("Gifted Bee Types Allowed","giftedcounts","giftedselection","giftedcount",true)
+                    countsFolder("Ungifted Bee Types Allowed","ungiftedcounts","ungiftedselection","ungiftedcount",false)
+                    local view=tab.AddFolder("View Hive",true)
+                    view.AddBeeModal("View / Select Bee","progression","selectedcell")
+                    view.AddLabel("Click a bee in the hive view to select its cell.")
+                    view.AddDropdown("Target Bee Type",p.types,nil,nil,"progression","targettype")
+                    view.AddDropdown("Target Status",{"Gifted","Ungifted"},nil,nil,"progression","targetstatus")
+                    view.AddButton("Roll Selected Bee Toward Target",function()
+                        local c=cfg.progression
+                        if not c.selectedcell or c.selectedcell=="" then ui.Notify("Progression","Select a bee first");return end
+                        if p.events[c.targettype] or c.targettype=="Basic" then ui.Notify("Progression","Royal Jelly cannot roll this type. Use its egg or the existing Gifted Basic tool.");return end
+                        p.editTarget={id=c.selectedcell,kind=c.targettype,gifted=c.targetstatus=="Gifted"}
+                        p:Status("Queued roll at "..c.selectedcell.."; protected results stop rolling")
+                    end)
+                    view.AddButton("Cancel Target Roll",function() p.editTarget=nil;p:Status("Target roll cancelled") end)
+                    local levels=tab.AddFolder("Auto Level Up",true)
+                    levels.AddSwitch("Auto Level Up",nil,"progression","autolevel")
+                    levels.AddSlider("Preferred Hive Level",nil,1,25,"progression","level",{Left=true})
+                    levels.AddSwitch("New Bees Catch Up To Hive",nil,"progression","catchup",{Tooltip="Newly occupied slots catch up to the highest existing bee level, within your treat budget."})
+                    levels.AddSwitch("Level Preferred Color First",nil,"progression","levelcolor")
+                    levels.AddDropdown("Priority Bees For Leveling",p.types,nil,nil,"progression","prioritytypes",{Multiple=true,Tooltip="Selected bee types are fed first until their level goals are reached, then the remaining hive is leveled."})
+                    levels.AddDropdown("Higher Level Bee Types",p.types,nil,nil,"progression","priorityselection",{Multiple=true})
+                    levels.AddSlider("Higher Level Target",nil,1,25,"progression","prioritylevel",{Left=true})
+                    levels.AddButton("Apply Higher Level To Selected Types",function()
+                        local count=p:ApplySelectedCounts("prioritylevels",cfg.progression.priorityselection,cfg.progression.prioritylevel)
+                        saveConfig();ui.Notify("Progression",count>0 and ("Saved level targets for "..count.." bee types") or "Select at least one bee type")
+                    end)
+                    levels.AddButton("Apply Higher Level To Selected Cell",function()
+                        if cfg.progression.selectedcell and cfg.progression.selectedcell~="" then cfg.progression.celllevels[cfg.progression.selectedcell]=cfg.progression.prioritylevel;saveConfig() end
+                    end)
+                    levels.AddButton("Clear Higher Level Overrides",function() cfg.progression.prioritylevels={};cfg.progression.celllevels={};saveConfig() end)
+                    levels.AddSlider("Treat Budget Per Execution",nil,0,1000000,"progression","treatbudget",{Left=true})
+                    levels.AddSlider("Treat Reserve",nil,0,1000000,"progression","treatreserve",{Left=true})
+                    local buying=tab.AddFolder("Treat and Royal Jelly Purchases",true)
+                    buying.AddSwitch("Auto Buy Treats Needed For Level Goals",nil,"progression","buytreats",{Tooltip="Buys the treat shortfall for your level goals, within the remaining treat budget. Subtracts inventory, retains your reserve, and learns bond per treat from feeding before a bulk purchase."})
+                    buying.AddLabel("Treat buying follows your level goals and treat budget.")
+                    buying.AddSwitch("Auto Buy Royal Jelly",nil,"progression","buyjelly",{Tooltip="Buys a batch when your Royal Jelly stock reaches the configured reserve or below."})
+                    buying.AddSlider("Royal Jelly Amount To Buy",nil,1,1000000,"progression","buyjellyamount",{Left=true})
+                    buying.AddSwitch("Buy Maximum Affordable Royal Jelly",nil,"progression","buyjellymax",{Tooltip="Overrides the quantity and spends as much available honey as the game allows on Royal Jelly. Auto-refills only when stock reaches your reserve."})
+                    buying.AddButton("Buy Royal Jelly Now",function() p.jellyPurchaseQueued=true;p:Status("Royal Jelly purchase queued") end)
+                    buying.AddButton("Cancel Queued Royal Jelly Purchase",function() p.jellyPurchaseQueued=false end)
+                    buying.AddLabel("Buy max can spend all available honey.")
+                    local items=tab.AddFolder("Hidden Items and Field Buffs",true)
+                    items.AddButton("Start",function() p:StartTreasures() end,90)
+                    items.AddLabel("Start now from anywhere. Temporarily pauses the current task.")
+                    items.AddButton("Stop",function() p:CancelTreasureRoute() end,90)
+                    items.AddSwitch("Auto Cloud Vial - No Clouds In Field",nil,"progression","cloud")
+                    items.AddSlider("Cloud Vial Budget Per Execution",nil,0,100,"progression","cloudbudget",{Left=true})
+                    items.AddSwitch("Auto Jellybean Sharing Buff",nil,"progression","beans",{Tooltip="Uses beans only with another player nearby in the same field. They still need to collect the beans to grant the sharing buff."})
+                    items.AddSlider("Jellybean Budget Per Execution",nil,0,100,"progression","beanbudget",{Left=true})
+                    local vicious=tab.AddFolder("Auto Vicious Bee",true)
+                    controls["Auto Vicious Bee"]=vicious.AddSwitch("Auto Vicious Bee",nil,"progression","vicious")
+                    local minSlider,maxSlider
+                    minSlider=vicious.AddSlider("Minimum Vicious Bee Level",function(n) if maxSlider and n>cfg.progression.viciousmax then maxSlider.Set(n) end end,1,12,"progression","viciousmin",{Left=true})
+                    maxSlider=vicious.AddSlider("Maximum Vicious Bee Level",function(n) if minSlider and n<cfg.progression.viciousmin then minSlider.Set(n) end end,1,12,"progression","viciousmax",{Left=true})
+                    vicious.AddSwitch("Stop Farming Vicious After Buying",nil,"progression","stopviciousafterbuy",{Tooltip="Stops Progression and Combat Vicious hunting once its egg is owned or hatched. Hatching and catch-up leveling continue. Turn this off to keep farming stingers after purchase."})
+                    vicious.AddLabel("Enable farming to hunt Vicious until 250 stingers.")
+                    vicious.AddLabel("Claims its egg, then waits for a NEW purchased empty slot.")
+                    vicious.AddLabel("No hive slots are purchased automatically by this option.")
+                    ui.OnLanguageChange(function()
+                        if p.message then p:Status(p.message) elseif p.statusLabel then p.statusLabel.Text = ui.Tr("Progression ready") end
+                        if p.giftedLabel then
+                            p.giftedLabel.Text = p.giftedCount ~= nil and ui.Tr("Gifted types observed on this account: "..p.giftedCount.." / 40") or ui.Tr("Gifted types observed: waiting for hive")
+                        end
+                    end)
+                    p:Observe()
+                    p:StartProgressionIdle()
+                end
 			local Progression = toys.AddFolder("Progression")
 			Progression.AddLabel("Default route is blue.")
 			controls["Next Item"] = Progression.AddLabel("Next item: ?")
@@ -71540,7 +75390,7 @@ which bees and get all 3 targets if
 								originalUpdateAppearance(row)
 
 								if not (not row.Gui or not row.Gui.Parent or not row.File) then
-									row.Gui.TypeName.Text = row.File:GetTypeDef().DisplayName .. " [⭐" .. math.round(row.File.Q * 5 * 100) / 100 .. "]"
+									row.Gui.TypeName.Text = row.File:GetTypeDef().DisplayName .. " [â­" .. math.round(row.File.Q * 5 * 100) / 100 .. "]"
 								end
 							end))
 
@@ -71804,6 +75654,85 @@ which bees and get all 3 targets if
 			do
 				local rbcFolder = controls.rbc.AddFolder("Robo Bear Challenge")
 				local rbcQuestFolder = controls.rbc.AddFolder("Quest Settings", true)
+                local rbcOptFolder = controls.rbc.AddFolder("RBC Optimization", true)
+                rbcOptFolder.AddSwitch("Daily Round 25 Optimization", function(enabled)
+                    if enabled then
+                        cfg.rbc.maxround = 25
+                        cfg.rbc.closeroundsonly = true
+                        cfg.rbc.usedrives = { Blue = true, Red = true, White = true, Glitched = true }
+                        saveConfig()
+                        rbcFolder:Refresh()
+                        ui.Notify("Round 25 Opt", "Applied round-25 optimization settings")
+                    end
+                end, "rbc", "round25opt")
+                rbcOptFolder.AddDropdown("Hive Color", { "Blue", "Red", "White" }, nil, function(color)
+                    cfg.rbc.glitterhivecolor = color
+                    cfg.rbc.preset = color
+                    if not cfg.rbc.upgrades then cfg.rbc.upgrades = {} end
+                    local colorUpgrade = color == "Blue" and "SSD: Blue" or color == "Red" and "SSD: Red" or "SSD: White"
+                    if not cfg.rbc.upgrades[colorUpgrade] then cfg.rbc.upgrades[colorUpgrade] = { true, false, 10, false } end
+                    cfg.rbc.upgrades[colorUpgrade][1] = true
+                    saveConfig()
+                    rbcFolder:Refresh()
+                    ui.Notify("Hive Color", "Preset set to " .. color)
+                end, "rbc", "glitterhivecolor")
+                rbcOptFolder.AddSwitch("Use Drives On Certain Rounds", nil, "rbc", "usedrivesonrounds")
+                rbcOptFolder.AddSwitch("If Struggling", nil, "rbc", "struggling")
+                rbcOptFolder.AddSwitch("Drive Runs", function(enabled)
+                    if enabled then
+                        cfg.rbc.usedrives = { Blue = true, Red = true, White = true, Glitched = true }
+                        cfg.rbc.maxround = 25
+                        cfg.rbc.usedrivesonrounds = "1,2,3,4,5"
+                        saveConfig()
+                        rbcFolder:Refresh()
+                        ui.Notify("Drive Runs", "Applied best drive farming settings")
+                    end
+                end, "rbc", "driveruns")
+                rbcOptFolder.AddSwitch("I Have A Fuzzy Alt", nil, "rbc", "fuzzyalt")
+                rbcOptFolder.AddSwitch("Detect Amulets", nil, "rbc", "detectamulets")
+                rbcOptFolder.AddSwitch("Detect Beequips", nil, "rbc", "detectbeequips")
+                rbcOptFolder.Toggle(true, true)
+                local smart = controls.rbc.AddFolder("Smart Farming and RBC", true)
+                smart.AddSwitch("Low Health Retreat", nil, "rbc", "lowhealthretreat", {Tooltip="During RBC, favor safe escape steps when health falls below the threshold. Returns to farming if no safe escape exists."})
+                smart.AddSlider("Retreat Below Health (%)", nil, 10, 80, "rbc", "retreathealth", {Left=true})
+                smart.AddSwitch("Avoid Crowded Farming Routes", nil, "rbc", "avoidcrowds", {Tooltip="Penalize farming destinations near clusters of RBC enemies. Normal token collection keeps priority."})
+                smart.AddSlider("Extra Enemy Clearance (studs)", nil, 0, 12, "rbc", "enemyclearance", {Left=true})
+                smart.AddSwitch("Smart Token Links", nil, "rbc", "smartlinks", {Tooltip="Require the selected number of other visible tokens in the same field before deliberately collecting a Token Link. Applies to ordinary farming and RBC."})
+                smart.AddSlider("Other Field Tokens Required For Link", nil, 1, 100, "rbc", "linkthreshold", {Left=true})
+                smart.AddSwitch("Short Farming Hops", nil, "rbc", "shorthops", {Tooltip="Limit ordinary flower-farming steps to 14 studs so new targets can be reconsidered sooner. Token targets keep their destinations."})
+                smart.AddSlider("Petal Arrival Margin (seconds)", nil, 0, 2, "rbc", "petalmargin", {Left=true,Decimal=true,Tooltip="Only chase a timed petal if estimated travel leaves this much time to catch it. Zero preserves current behavior."})
+                smart.AddSlider("Smiley Buff Detour Limit (studs)", nil, 5, 55, "rbc", "smileydetour", {Left=true,Tooltip="Limit buff-token detours during Better Lineups. The five-second deadline still applies."})
+                smart.AddSlider("Stinger Reserve", nil, 0, 500, "rbc", "stingerreserve", {Left=true,Tooltip="RBC automatic stingers will not spend below this inventory count."})
+                smart.AddSlider("Cloud Vial Reserve", nil, 0, 50, "rbc", "cloudreserve", {Left=true,Tooltip="The one-vial-per-round controller keeps this many vials in inventory."})
+                smart.AddSlider("Cloud Vial Minimum Round", nil, 1, 25, "rbc", "cloudminround", {Left=true})
+                smart.AddSlider("Cloud Vial Stall Delay (seconds)", nil, 10, 90, "rbc", "cloudstalldelay", {Left=true,Tooltip="For When Struggling/Either mode. Requires unchanged pollen/goo progress for this duration and at least 45s elapsed in the round."})
+                local combatFolder = controls.rbc.AddFolder("Combat Tracking", true)
+                combatFolder.AddSwitch("Better Refresh Flames", function(enabled)
+                    watchFlames(enabled); setFacing(enabled)
+                    if enabled then state.rbcCombat:EnsureFX() else state.stopdig=nil;state.rbcCombat:FaceRefresh(nil) end
+                end, "rbc", "betterrefreshflames", { Tooltip = "Dark Scythe: with Scorching Star, aim at flames with at most 1.25s left; otherwise wait 1s before refreshing. Uses existing auto-dig." })
+                combatFolder.AddSlider("Trail Color Hue", nil, 0, 360, "rbc", "trailhue", { Left = true })
+                combatFolder.AddSlider("Entire UI Color Hue", function() state.rbcCombat:ApplyTheme() end, 0, 360, "rbc", "uihue", { Left = true })
+                task.defer(function() state.rbcCombat:ApplyTheme() end)
+                combatFolder.AddSwitch("Track Star Saws", function()
+                    state.rbcCombat:Reset()
+                end, "rbc", "trackstarsaws", { Tooltip = "Aim an active Star Saw at checked enemies during RBC. Uses visible client geometry; returns to normal movement if no saw is detected." })
+                combatFolder.AddSwitch("Cogturrets", nil, "rbc", "starsawcogturrets")
+                combatFolder.AddSwitch("Cogmowers", nil, "rbc", "starsawcogmowers", { Tooltip = "Includes normal and golden cogmowers." })
+                combatFolder.AddSwitch("Stay Closer to Enemies", function()
+                    state.rbcCombat:Release()
+                end, "rbc", "closeenemies", { Tooltip = "Favor normal farming destinations nearer any RBC enemy. Token and smiley collection retain priority." })
+                combatFolder.AddSwitch("Only Near Mobs on Rounds 10 and 20", nil, "rbc", "closeroundsonly")
+                combatFolder.AddSlider("Enemy Distance (studs)", nil, 8, 25, "rbc", "combatdistance", { Left = true })
+                combatFolder.AddSwitch("Improved Dodging", nil, "rbc", "improveddodging", { Tooltip = "Check enemy clearance, projectile corridors, field edges, and obstacles before moving." })
+                combatFolder.AddSwitch("Dodge Mechsquito Toxin",nil,"rbc","dodgetoxin",{Tooltip="Best-effort dodging of observed shots; yields to movement if no safe dodge exists."})
+                combatFolder.AddSwitch("Round 5 / 15 Mechsquito Priority",nil,"rbc","mechroundpriority",{Tooltip="After pollen is complete, move under the nearest required Mechsquito (5) or Mega Mechsquito (15), circling and dodging."})
+                combatFolder.AddSwitch("View Hitboxes", function()
+                    state.rbcCombat:ClearVisuals()
+                end, "rbc", "viewhitboxes", { Tooltip = "Shows client-side enemy body and saw part bounds. Server damage hitboxes may differ." })
+                combatFolder.AddSwitch("View Movement Trail", function()
+                    state.rbcCombat:ClearVisuals()
+                end, "rbc", "viewmovementtrail", { Tooltip = "Always-visible arrows show the current command and up to two queued farming destinations. Priority targets can change the route." })
 				local rbcUpgradeFolder = controls.rbc.AddFolder("Upgrade Settings", true)
 				local rbcEquipmentFolder = controls.rbc.AddFolder("Equipment Settings", true)
 				local rbcAmuletFolder = controls.rbc.AddFolder("Amulet Settings", true)
@@ -72622,7 +76551,39 @@ more accurate dodging]],
 
 			do
 				local debug_ = controls.debug
+do
+                local developer=controls.dev.AddFolder("Control Panel",true)
+                developer.AddButton("?",function() ui.Notify("Control Panel","This is for bug finding and fixing. Shows live decisions, targets, movement, blockers, resource usage and recent actions.") end,25)
+                state.dev.toggle=developer.AddSwitch("Show Control Panel",nil,"dev","showpanel",{Tooltip="This is for bug finding and fixing."})
+                developer.AddButton("Clear Decision History",function() state.dev.history={} end)
+                developer.AddButton("Copy Diagnostics",function()
+                    if setclipboard and state.dev.text then setclipboard(state.dev.text.Text);ui.Notify("Dev","Copied the current diagnostic snapshot") end
+                end)
+                developer.AddLabel("Shows observed script state and decisions; no data is sent.")
+                local glitter = controls.rbcboosts.AddFolder("Off-Color Quest Glitter", true)
+                glitter.AddSwitch("Auto Glitter", nil, "rbc", "autoglitter", {Tooltip="Use Glitter in selected fields/rounds for off-color or struggling pollen/goo quests, using your selected trigger. Respects the shared 15-minute Glitter timer."})
+                glitter.AddDropdown("Glitter Trigger", {"Off-color quests","When struggling","Either"}, nil, nil, "rbc", "glittertrigger")
+                glitter.AddSlider("Glitter Stall Delay (seconds)", nil, 10, 90, "rbc", "glitterstall", {Left=true,Tooltip="After at least 45s in the field/round, use Glitter if selected quest progress stalls this long."})
+                glitter.AddDropdown("Your Hive Color", {"Blue","Red","White"}, nil, nil, "rbc", "glitterhivecolor")
+                glitter.AddDropdown("Allowed Fields", availableFields, true, nil, "rbc", "glitterfields", {Multiple=true,Field=true})
+                local rounds={};for i=1,25 do table.insert(rounds,"Round "..i) end
+                glitter.AddDropdown("Allowed Rounds", rounds, nil, nil, "rbc", "glitterrounds", {Multiple=true})
+end
 				local Debug = debug_.AddFolder("Debug")
+do
+                local appearance = debug_.AddFolder("GUI Colors and Outlines", true)
+                -- appearance visible
+                local function restyle() state.rbcCombat:ApplyTheme() end
+                appearance.AddSwitch("Rainbow GUI", restyle, "rbc", "rainbowui")
+                appearance.AddSlider("Rainbow Speed (degrees/sec)", restyle, 1, 90, "rbc", "rainbowspeed", {Left=true})
+                appearance.AddSlider("GUI Brightness", restyle, 10, 100, "rbc", "uibrightness", {Left=true})
+                appearance.AddSwitch("Outline Boxes and Tabs", restyle, "rbc", "uioutline")
+                appearance.AddSlider("Outline Color Hue", restyle, 0, 360, "rbc", "outlinehue", {Left=true})
+                appearance.AddSlider("Outline Brightness", restyle, 0, 100, "rbc", "outlinebrightness", {Left=true})
+                appearance.AddSwitch("Neon Outline", restyle, "rbc", "outlineneon")
+                appearance.AddSlider("Outline Thickness", restyle, 1, 8, "rbc", "outlinethickness", {Left=true})
+                -- appearance visible
+end
 				local antiLagFolder = debug_.AddFolder("Anti Lag", true)
 				local detectedFolder = debug_.AddFolder("Detected Features")
 				local boostAssistFolder = debug_.AddFolder("Boost Assist", true)
@@ -73780,15 +77741,15 @@ Are you sure you want to enable it?]])
 
 					-- Bottom ambient glow / horizon strip
 					local glowMap = {
-						violet = { Color3.fromRGB(124, 58, 237), Color3.fromRGB(168, 85, 247), "◆ ✦" },
-						bubbles = { Color3.fromRGB(6, 182, 212), Color3.fromRGB(56, 189, 248), "○ ∘" },
-						slate = { Color3.fromRGB(16, 185, 129), Color3.fromRGB(45, 212, 191), "▪ ✦" },
-						snow = { Color3.fromRGB(56, 189, 248), Color3.fromRGB(224, 242, 254), "❄ ❅ ❆" },
-						christmas = { Color3.fromRGB(220, 38, 38), Color3.fromRGB(250, 204, 21), "❄ ★ ❅" },
-						aurora = { Color3.fromRGB(16, 185, 129), Color3.fromRGB(139, 92, 246), "✦ ✧ ✦" },
-						candycane = { Color3.fromRGB(244, 63, 94), Color3.fromRGB(255, 228, 230), "❄ ✦ ❅" },
-						embers = { Color3.fromRGB(234, 88, 12), Color3.fromRGB(251, 191, 36), "🔥 ✦ •" },
-						gta6 = { Color3.fromRGB(236, 72, 153), Color3.fromRGB(249, 115, 22), "🌴 ★ ✦" },
+						violet = { Color3.fromRGB(124, 58, 237), Color3.fromRGB(168, 85, 247), "â—† âœ¦" },
+						bubbles = { Color3.fromRGB(6, 182, 212), Color3.fromRGB(56, 189, 248), "â—‹ âˆ˜" },
+						slate = { Color3.fromRGB(16, 185, 129), Color3.fromRGB(45, 212, 191), "â–ª âœ¦" },
+						snow = { Color3.fromRGB(56, 189, 248), Color3.fromRGB(224, 242, 254), "â„ â… â†" },
+						christmas = { Color3.fromRGB(220, 38, 38), Color3.fromRGB(250, 204, 21), "â„ â˜… â…" },
+						aurora = { Color3.fromRGB(16, 185, 129), Color3.fromRGB(139, 92, 246), "âœ¦ âœ§ âœ¦" },
+						candycane = { Color3.fromRGB(244, 63, 94), Color3.fromRGB(255, 228, 230), "â„ âœ¦ â…" },
+						embers = { Color3.fromRGB(234, 88, 12), Color3.fromRGB(251, 191, 36), "ðŸ”¥ âœ¦ â€¢" },
+						gta6 = { Color3.fromRGB(236, 72, 153), Color3.fromRGB(249, 115, 22), "ðŸŒ´ â˜… âœ¦" },
 					}
 					local gm = glowMap[effectName]
 					if gm then
@@ -73828,17 +77789,17 @@ Are you sure you want to enable it?]])
 
 					threads:Add("themeEffect", function()
 						local glyphs = {
-							violet = { "◆", "✦", "•" },
-							bubbles = { "○", "∘", "✦" },
-							slate = { "▪", "✦", "•" },
-							snow = { "❄", "❅", "❆", "•" },
-							christmas = { "❄", "★", "❅", "•" },
-							aurora = { "✦", "✧", "•" },
-							candycane = { "❄", "✦", "•" },
-							embers = { "•", "✦", "◆" },
-							gta6 = { "✦", "★", "🌴", "◆" },
+							violet = { "â—†", "âœ¦", "â€¢" },
+							bubbles = { "â—‹", "âˆ˜", "âœ¦" },
+							slate = { "â–ª", "âœ¦", "â€¢" },
+							snow = { "â„", "â…", "â†", "â€¢" },
+							christmas = { "â„", "â˜…", "â…", "â€¢" },
+							aurora = { "âœ¦", "âœ§", "â€¢" },
+							candycane = { "â„", "âœ¦", "â€¢" },
+							embers = { "â€¢", "âœ¦", "â—†" },
+							gta6 = { "âœ¦", "â˜…", "ðŸŒ´", "â—†" },
 						}
-						local glyphList = glyphs[effectName] or { "✦", "•" }
+						local glyphList = glyphs[effectName] or { "âœ¦", "â€¢" }
 
 						-- Shimmering bar & breathing outer glow
 						task.spawn(function()
