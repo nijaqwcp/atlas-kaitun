@@ -158,6 +158,15 @@ local cfg = {
 		smartTabbyPlacement = true,
 		eggAndBadgeHunter = true,
 		smartVialPlanters = true,
+		materialBurstMode = false,
+		optionalPurchaseSkip = true,
+		beesFirstBefore35 = true,
+		autoHatchEvents = true,
+		gluePlanterOverride = true,
+		autoUseCloudVial = true,
+		rareDropWebhook = true,
+		smartNightFireflies = true,
+		adaptiveSpeedCap = true,
 		statusText = "Initialized",
 		hiveDiffText = "Waiting for scan...",
 		nextActionText = "Waiting...",
@@ -212,6 +221,10 @@ local cfg = {
 		autoguidingstar = false,
 		guidingfieldblacklist = false,
 		smileytime = 4,
+		highPollenPriority = false,
+		flowerScanRadius = 40,
+		smileyGoo = false,
+		smileyBuffWait = "None",
 		farmcombococonuts = true,
 		combofield = false,
 		comboamount = 0,
@@ -479,6 +492,7 @@ local cfg = {
 		mobiletoggle = false,
 		console = false,
 		consoleautohop = true,
+		viLanguage = false,
 		custompatterns = false,
 		farmmultiplefields = false,
 		rolldouble = false,
@@ -647,6 +661,12 @@ local cfg = {
 		mintime = 30,
 		min = 1,
 		max = 15,
+		chase15Zone = false,
+		chasePriorityField = "Rose Field",
+		chaseSwitchTime = 45,
+		ignoreEverything = false,
+		ignoreByRarity = false,
+		highlightRareTokens = false,
 	},
 	rbc = {
 		enabled = false,
@@ -692,6 +712,13 @@ local cfg = {
 		bluetool = "Tide Popper",
 		redtool = "Dark Scythe",
 		whitetool = "Gummyballer",
+		roundQuestPrio = false,
+		optRound25 = false,
+		useDriveRounds = "15,20,25",
+		hasFuzzyAlt = false,
+		smartCogBuy = false,
+		retreatLowHP = false,
+		avoidMobClusters = false,
 	},
 	sprouts = {
 		enabled = false,
@@ -756,6 +783,7 @@ local cfg = {
 		items = false,
 		console = false,
 		consoleautohop = true,
+		viLanguage = false,
 		stickers = false,
 		beequips = false,
 		questdone2 = false,
@@ -6059,6 +6087,10 @@ do
 	end
 
 	randomFieldPosition = function(constraints, widen, v71)
+		local highPos = kaitunStatus and kaitunStatus.findHighPollenPos and kaitunStatus.findHighPollenPos(position, vector, constraints, isPathClear)
+		if highPos then
+			return highPos
+		end
 		local x = vector.X
 		local z = vector.Z
 
@@ -6376,8 +6408,21 @@ do
 
 		connections:Add("collectibles", workspace.Collectibles.ChildAdded:Connect(function(n)
 			local u = n.FrontDecal.Texture
+			local isRareToken = state.rares[string.match(u, "%d+")] or state.rares.Sticker and n:FindFirstChild("Spots")
 
-			if cfg.detected.fastraretween and not state.stop and not state.fasttween and not state.stopfasttween and (state.rares[string.match(u, "%d+")] or state.rares.Sticker and n:FindFirstChild("Spots")) then
+			if cfg.puffshrooms and cfg.puffshrooms.highlightRareTokens and isRareToken and not n:FindFirstChild("AtlasRareHighlight") then
+				pcall(function()
+					local hl = Instance.new("Highlight")
+					hl.Name = "AtlasRareHighlight"
+					hl.FillColor = Color3.fromRGB(255, 215, 0)
+					hl.OutlineColor = Color3.fromRGB(255, 80, 80)
+					hl.FillTransparency = 0.25
+					hl.Adornee = n
+					hl.Parent = n
+				end)
+			end
+
+			if cfg.detected.fastraretween and not state.stop and not state.fasttween and not state.stopfasttween and isRareToken then
 				v69(n.Position)
 			elseif u == "rbxassetid://1629547638" then
 				tracked.tokenlink[n] = true
@@ -48093,9 +48138,10 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 						target3 = k.Position - Vector3.new(0, 10, 0)
 						now = os.clock()
 						start3 = k.Name == true and k.Start or smileyEntry
-						if not (cfg.autofarm.smileytime < now - start3) or (not opts.ignorefield or getFieldAt(target3)) and not (not opts.ignorefield and getFieldAt(target3) == currentField) or not (not opts.avoid or not isPathClear(target3, opts.avoid)) then
+						if not (cfg.autofarm.smileytime < now - start3) or (not opts.ignorefield or getFieldAt(target3)) and not (not opts.ignorefield and getFieldAt(target3) == currentField) or not (not opts.avoid or not isPathClear(target3, opts.avoid)) or (kaitunStatus and kaitunStatus.shouldWaitSmileyBuff and kaitunStatus.shouldWaitSmileyBuff(now - start3, cfg.autofarm.smileytime)) then
 							continue
 						end
+						if kaitunStatus and kaitunStatus.handleSmileyEnhancements then kaitunStatus.handleSmileyEnhancements() end
 						return "Duped Smiley", k
 					end
 
@@ -49529,9 +49575,10 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 								target3 = k.Position - Vector3.new(0, 10, 0)
 								now = os.clock()
 								start3 = k.Name == true and k.Start or smileyEntry
-								if not (cfg.autofarm.smileytime < now - start3) or (not opts.ignorefield or getFieldAt(target3)) and not (not opts.ignorefield and getFieldAt(target3) == currentField) or not (not opts.avoid or not isPathClear(target3, opts.avoid)) then
+								if not (cfg.autofarm.smileytime < now - start3) or (not opts.ignorefield or getFieldAt(target3)) and not (not opts.ignorefield and getFieldAt(target3) == currentField) or not (not opts.avoid or not isPathClear(target3, opts.avoid)) or (kaitunStatus and kaitunStatus.shouldWaitSmileyBuff and kaitunStatus.shouldWaitSmileyBuff(now - start3, cfg.autofarm.smileytime)) then
 									continue
 								end
+								if kaitunStatus and kaitunStatus.handleSmileyEnhancements then kaitunStatus.handleSmileyEnhancements() end
 								return "Duped Smiley", k
 							end
 
@@ -50980,9 +51027,10 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 					end
 
 					target3 = k.Position - Vector3.new(0, 10, 0)
-					if not (cfg.autofarm.smileytime < os.clock() - (k.Name == true and k.Start or smileyEntry)) or (not opts.ignorefield or getFieldAt(target3)) and not (not opts.ignorefield and getFieldAt(target3) == currentField) or not (not opts.avoid or not isPathClear(target3, opts.avoid)) then
+					if not (cfg.autofarm.smileytime < os.clock() - (k.Name == true and k.Start or smileyEntry)) or (not opts.ignorefield or getFieldAt(target3)) and not (not opts.ignorefield and getFieldAt(target3) == currentField) or not (not opts.avoid or not isPathClear(target3, opts.avoid)) or (kaitunStatus and kaitunStatus.shouldWaitSmileyBuff and kaitunStatus.shouldWaitSmileyBuff(os.clock() - (k.Name == true and k.Start or smileyEntry), cfg.autofarm.smileytime)) then
 						continue
 					end
+					if kaitunStatus and kaitunStatus.handleSmileyEnhancements then kaitunStatus.handleSmileyEnhancements() end
 					return "Duped Smiley", k
 				end
 
@@ -57448,7 +57496,8 @@ end
 					end
 
 					local ok, result = pcall(function()
-						if not cfg.convert.convertHoney and not cfg.convert.convertHiveBalloon or not shouldConvert(true) then
+						local ignoreConvForPuff = cfg.puffshrooms.ignoreEverything or (cfg.puffshrooms.ignoreByRarity and (puffRarity == "Epic" or puffRarity == "Legendary" or puffRarity == "Mythic"))
+		if ignoreConvForPuff or not cfg.convert.convertHoney and not cfg.convert.convertHiveBalloon or not shouldConvert(true) then
 							local v126 = nil
 
 							if firefly then
@@ -57568,33 +57617,36 @@ local function findPuffshroom(v118, v119, v120)
 				continue
 			end
 
-			if not (not v120 and (cfg.puffshrooms.rarity == "Common" or not ((cfg.puffshrooms.rarity ~= "Rare" or puffRarity == "Common") and (cfg.puffshrooms.rarity ~= "Epic" or puffRarity == "Common" or puffRarity == "Rare")))) then
-				if not v120 or not (v119 ~= k and not ((v120 ~= "Common" or puffRarity == "Common") and (v120 ~= "Rare" or puffRarity == "Common" or puffRarity == "Rare") and (v120 ~= "Epic" or puffRarity == "Common" or puffRarity == "Rare" or puffRarity == "Epic") and (v120 ~= "Legendary" or puffRarity == "Common" or puffRarity == "Rare" or puffRarity == "Epic" or puffRarity == "Legendary"))) then
-					continue
-				end
+			if kaitunStatus and kaitunStatus.notifyRarePuff then
+				kaitunStatus.notifyRarePuff(k, puffRarity, puffLevel, field.Name)
+			end
+
+			if not v120 and not kaitunStatus.puffMeetsRarity(puffRarity, cfg.puffshrooms.rarity) then
+				continue
+			elseif v120 and (v119 == k or not kaitunStatus.puffMeetsRarity(puffRarity, v120)) then
 				return true
 			end
 
 			local distance = distanceTo(PuffballTop.Position)
+			local chaseTarget = kaitunStatus and kaitunStatus.getChasePriorityField and kaitunStatus.getChasePriorityField()
+			local priorityfields = v118 == field.Name or (chaseTarget and field.Name == chaseTarget) or (cfg.puffshrooms.priorityfields and cfg.puffshrooms.priorityfields[field.Name])
 
 			if not bestPuffshroom then
-				bestPuffshroom = { d = distance, rarity = puffRarity, lvl = puffLevel, v = k }
+				bestPuffshroom = { d = distance, rarity = puffRarity, lvl = puffLevel, v = k, priofield = priorityfields }
 			elseif not (puffRarity ~= "Rare" or bestPuffshroom.rarity ~= "Common") then
-				bestPuffshroom = { d = distance, rarity = puffRarity, lvl = puffLevel, v = k }
+				bestPuffshroom = { d = distance, rarity = puffRarity, lvl = puffLevel, v = k, priofield = priorityfields }
 			elseif not (puffRarity ~= "Epic" or not (bestPuffshroom.rarity == "Common" or bestPuffshroom.rarity == "Rare")) then
-				bestPuffshroom = { d = distance, rarity = puffRarity, lvl = puffLevel, v = k }
+				bestPuffshroom = { d = distance, rarity = puffRarity, lvl = puffLevel, v = k, priofield = priorityfields }
 			elseif not (puffRarity ~= "Legendary" or not (bestPuffshroom.rarity == "Common" or bestPuffshroom.rarity == "Rare" or bestPuffshroom.rarity == "Epic")) then
-				bestPuffshroom = { d = distance, rarity = puffRarity, lvl = puffLevel, v = k }
+				bestPuffshroom = { d = distance, rarity = puffRarity, lvl = puffLevel, v = k, priofield = priorityfields }
 			elseif puffRarity ~= "Mythic" or not (bestPuffshroom.rarity == "Common" or bestPuffshroom.rarity == "Rare" or bestPuffshroom.rarity == "Epic" or bestPuffshroom.rarity == "Legendary") then
 				if puffRarity == bestPuffshroom.rarity then
-					local priorityfields = v118 == field.Name or cfg.puffshrooms.priorityfields and cfg.puffshrooms.priorityfields[field.Name]
-
 					if not ((not priorityfields or not (not bestPuffshroom.priofield or not cfg.puffshrooms.highlvlpriority and distance < bestPuffshroom.d or not (not cfg.puffshrooms.highlvlpriority or not (bestPuffshroom.lvl < puffLevel) and (puffLevel ~= bestPuffshroom.lvl or not (distance < bestPuffshroom.d))))) and not (not priorityfields and not bestPuffshroom.priofield and (not cfg.puffshrooms.highlvlpriority and distance < bestPuffshroom.d or not (not cfg.puffshrooms.highlvlpriority or not (bestPuffshroom.lvl < puffLevel) and (puffLevel ~= bestPuffshroom.lvl or not (distance < bestPuffshroom.d)))))) then
 						bestPuffshroom = { d = distance, rarity = puffRarity, lvl = puffLevel, v = k, priofield = priorityfields }
 					end
 				end
 			else
-				bestPuffshroom = { d = distance, rarity = puffRarity, lvl = puffLevel, v = k }
+				bestPuffshroom = { d = distance, rarity = puffRarity, lvl = puffLevel, v = k, priofield = priorityfields }
 			end
 		end
 	end
@@ -57624,7 +57676,8 @@ farmPuffshroom = function(v119)
 			error("return", 0)
 		end
 
-		if not cfg.convert.convertHoney and not cfg.convert.convertHiveBalloon or not shouldConvert(true) then
+		local ignoreConvForPuff = cfg.puffshrooms.ignoreEverything or (cfg.puffshrooms.ignoreByRarity and (puffRarity == "Epic" or puffRarity == "Legendary" or puffRarity == "Mythic"))
+		if ignoreConvForPuff or not cfg.convert.convertHoney and not cfg.convert.convertHiveBalloon or not shouldConvert(true) then
 			logger.log(puffRarity, "Puffshroom (lvl:", puffLevel .. "): Found in", field.Name)
 			setField(field.Name)
 
@@ -57657,7 +57710,7 @@ farmPuffshroom = function(v119)
 					if not RunService.Heartbeat:Wait() then
 						exitTo = 1
 						break
-					elseif not cfg.convert.convertHoney and not cfg.convert.convertHiveBalloon or not shouldConvert(true) then
+					elseif ignoreConvForPuff or not cfg.convert.convertHoney and not cfg.convert.convertHiveBalloon or not shouldConvert(true) then
 						if not findPuffshroom(v119, puffshroom, puffRarity) then
 							if not (not cfg.convert.autoHoneyMask and not cfg.combat.demonmask or not (cfg.vars.movement == "Tween" or cfg.convert.defaultMask ~= "Demon Mask")) then
 								if not localPlayer.Character:FindFirstChild(cfg.convert.defaultMask) then
@@ -57727,7 +57780,8 @@ local function destroyTotems()
 						break
 					end
 
-					if not cfg.convert.convertHoney and not cfg.convert.convertHiveBalloon or not shouldConvert(true) then
+					local ignoreConvForPuff = cfg.puffshrooms.ignoreEverything or (cfg.puffshrooms.ignoreByRarity and (puffRarity == "Epic" or puffRarity == "Legendary" or puffRarity == "Mythic"))
+		if ignoreConvForPuff or not cfg.convert.convertHoney and not cfg.convert.convertHiveBalloon or not shouldConvert(true) then
 						goToField()
 
 						if cfg.combat.avoidmobs then
@@ -58436,7 +58490,7 @@ do
 					end
 
 					if sproutCount < countSprouts() then
-						farmSprouts()
+						sprout, sproutType, sproutField = findSprout()
 					end
 				end
 			end
@@ -58480,7 +58534,8 @@ do
 					break
 				end
 
-				if not cfg.convert.convertHoney and not cfg.convert.convertHiveBalloon or not shouldConvert(true) then
+				local ignoreConvForPuff = cfg.puffshrooms.ignoreEverything or (cfg.puffshrooms.ignoreByRarity and (puffRarity == "Epic" or puffRarity == "Legendary" or puffRarity == "Mythic"))
+		if ignoreConvForPuff or not cfg.convert.convertHoney and not cfg.convert.convertHiveBalloon or not shouldConvert(true) then
 					local newSprout, newSproutType = findSprout()
 
 					if not (not newSprout or not (newSprout ~= sprout and not ((newSproutType ~= "Rare" or sproutType ~= "Basic") and (newSproutType ~= "Moon" or not (sproutType == "Basic" or sproutType == "Rare")) and (newSproutType ~= "Epic" or not (sproutType == "Basic" or sproutType == "Rare" or sproutType == "Moon"))))) then
@@ -62669,8 +62724,9 @@ do
 							end
 						end
 
-						local scoreA = 0
-						local scoreB = 0
+						local curRound = tonumber(string.match(rbc.challenge.MainFrame.RoundLabel.Text, "%d+")) or 1
+						local scoreA = kaitunStatus and kaitunStatus.scoreRBCQuest and kaitunStatus.scoreRBCQuest(buttonA.tasks, curRound) or 0
+						local scoreB = kaitunStatus and kaitunStatus.scoreRBCQuest and kaitunStatus.scoreRBCQuest(buttonB.tasks, curRound) or 0
 
 						for _, task_ in ipairs(buttonA.tasks) do
 							if string.find(task_, "Convert") then
@@ -62714,6 +62770,13 @@ do
 
 						return scoreA > scoreB or scoreA == scoreB and buttonA.reward > buttonB.reward
 					end)
+
+					if not v134 and cfg.rbc.roundQuestPrio then
+						local rNum = tonumber(string.match(rbc.challenge.MainFrame.RoundLabel.Text, "%d+")) or 1
+						if rNum >= 20 and rNum <= 21 and kaitunStatus and kaitunStatus.scoreRBCQuest and kaitunStatus.scoreRBCQuest(questButtons[1].tasks, rNum) < 0 then
+							v134 = true
+						end
+					end
 
 					if not v134 and not (not cfg.rbc.rerollquests or not (cfg.rbc.rerollmin <= tonumber(string.match(rbc.challenge.MainFrame.RoundLabel.Text, "%d+")))) then
 						v134 = true
@@ -62867,7 +62930,7 @@ do
 
 					for _, child in ipairs(upgradeSelectScreen.ButtonFrame:GetChildren()) do
 						if not (not string.find(child.Name, "Button") or not child.Visible or not child.TextTitle.Visible) then
-							local pickUpgrade = cfg.rbc.cogupgrades and not child.FadeOut.Visible and findMatch(rbc.cogupgrades, child.TextTitle.Text)
+							local pickUpgrade = (cfg.rbc.cogupgrades and not child.FadeOut.Visible and findMatch(rbc.cogupgrades, child.TextTitle.Text)) or (not child.FadeOut.Visible and kaitunStatus and kaitunStatus.isSmartCogUpgrade and kaitunStatus.isSmartCogUpgrade(child.TextTitle.Text))
 
 							if not pickUpgrade and not (not cfg.rbc.upgradesenabled or not cfg.rbc.upgrades) then
 								local roundNumber = tonumber(string.match(box.TitleBar.Title.Text, "%d+"))
@@ -63006,7 +63069,8 @@ do
 				rbcAmuletCheck()
 			end
 		elseif not (not rbc.challenge.Visible or not (rbc.challenge.Position.X.Scale < 0.9)) then
-			if not rbc.disableusedrives and not (not cfg.rbc.usedrives.Blue and not cfg.rbc.usedrives.Red and not cfg.rbc.usedrives.White and not cfg.rbc.usedrives.Glitched) then
+			local curDriveRound = tonumber(string.match(rbc.challenge.MainFrame.RoundLabel.Text, "%d+")) or 1
+			if not rbc.disableusedrives and (not kaitunStatus or not kaitunStatus.shouldUseRBCDriveThisRound or kaitunStatus.shouldUseRBCDriveThisRound(curDriveRound)) and not (not cfg.rbc.usedrives.Blue and not cfg.rbc.usedrives.Red and not cfg.rbc.usedrives.White and not cfg.rbc.usedrives.Glitched) then
 				local exitTo = nil
 
 				for _, child in ipairs(rbc.frame.MainFrame.BeeLog:GetChildren()) do
@@ -63187,7 +63251,8 @@ do
 						end
 
 						if not cogmowerTask and (not cfg.rbc.goldcogmowers or not (currentRound < 20)) or not rbc:HandleCogmowers(cogmowerTask) then
-							if not cfg.convert.convertHoney and not cfg.convert.convertHiveBalloon or not shouldConvert(true) then
+							local ignoreConvForPuff = cfg.puffshrooms.ignoreEverything or (cfg.puffshrooms.ignoreByRarity and (puffRarity == "Epic" or puffRarity == "Legendary" or puffRarity == "Mythic"))
+		if ignoreConvForPuff or not cfg.convert.convertHoney and not cfg.convert.convertHiveBalloon or not shouldConvert(true) then
 								if not (not cfg.toys.stickerstacker or not (not not (state.bees >= 15) and not buffs["Sticker Stacker"])) then
 									local ok4 = not toyUse.time["Sticker Stacker"]
 
@@ -63494,6 +63559,10 @@ do
 									rbc.Avoid(avoidMap, k.Start, k.End, 10)
 								end
 
+								if kaitunStatus and kaitunStatus.applySmartRBCCombat and kaitunStatus.applySmartRBCCombat(avoidMap, v140.Field, farmStep, walkTo, getHumanoid, getRootPart, availableFields) then
+									continue
+								end
+
 								if not position2 then
 									farmStep({ rbc = true })
 								else
@@ -63602,7 +63671,8 @@ do
 							break
 						end
 
-						if not cfg.convert.convertHoney and not cfg.convert.convertHiveBalloon or not shouldConvert(true) then
+						local ignoreConvForPuff = cfg.puffshrooms.ignoreEverything or (cfg.puffshrooms.ignoreByRarity and (puffRarity == "Epic" or puffRarity == "Legendary" or puffRarity == "Mythic"))
+		if ignoreConvForPuff or not cfg.convert.convertHoney and not cfg.convert.convertHiveBalloon or not shouldConvert(true) then
 							reportStatus(1, "Rose Field")
 							goToField()
 
@@ -64940,7 +65010,8 @@ do
 			end
 		end
 
-		if not cfg.convert.convertHoney and not cfg.convert.convertHiveBalloon or not shouldConvert(true) then
+		local ignoreConvForPuff = cfg.puffshrooms.ignoreEverything or (cfg.puffshrooms.ignoreByRarity and (puffRarity == "Epic" or puffRarity == "Legendary" or puffRarity == "Mythic"))
+		if ignoreConvForPuff or not cfg.convert.convertHoney and not cfg.convert.convertHiveBalloon or not shouldConvert(true) then
 			reportStatus(1)
 
 			if not (not cfg.combat.snail or not (state.bees >= 15)) then
@@ -65518,21 +65589,41 @@ do
 	Home.AddHorizontalAlignment()
 	local sessionHoneyLabel = Home.AddLabel("Session Honey: 0?")
 	local honeyPerHourLabel = Home.AddLabel("Honey per Hour: 0?")
+	local drivesPerHrLabel = Home.AddLabel("Drives/hr: 0")
+	local digitalDrivesLabel = Home.AddLabel("Digital Drives: 0")
 
 	threads:Add("Stats", function()
 		while task.wait(1) do
 			local n = os.clock() - state.start
 			local P = localPlayer.CoreStats.Honey.Value - state.honeyatstart
 			local H = P / n * 3600
-			uptimeLabel.Text = "Uptime: " .. formatTime(n)
-			serverUptimeLabel.Text = "Server Uptime: " .. formatTime(workspace.ServerTime.Value)
-			sessionHoneyLabel.Text = "Session Honey: " .. formatNumber(P)
-			honeyPerHourLabel.Text = "Honey per Hour: " .. formatNumber(H)
+			local earnedDrives, fedDrives = 0, 0
+			if kaitunStatus and kaitunStatus.getDriveStats then
+				earnedDrives, fedDrives = kaitunStatus.getDriveStats()
+			end
+			local drivesHr = math.floor((earnedDrives / math.max(1, n)) * 3600 * 10 + 0.5) / 10
+			local isVI = cfg.misc and cfg.misc.viLanguage
+			uptimeLabel.Text = (isVI and "Thời gian chạy: " or "Uptime: ") .. formatTime(n)
+			serverUptimeLabel.Text = (isVI and "Server chạy: " or "Server Uptime: ") .. formatTime(workspace.ServerTime.Value)
+			sessionHoneyLabel.Text = (isVI and "Mật phiên này: " or "Session Honey: ") .. formatNumber(P)
+			honeyPerHourLabel.Text = (isVI and "Mật mỗi giờ: " or "Honey per Hour: ") .. formatNumber(H)
+			drivesPerHrLabel.Text = (isVI and "Drive/giờ: " or "Drives/hr: ") .. tostring(drivesHr)
+			digitalDrivesLabel.Text = (isVI and "Drive đã cho Digital: " or "Digital Drives: ") .. tostring(fedDrives)
 			if uiParts and uiParts.honeyPill then
 				uiParts.honeyPill.Text = formatNumber(H) .. "/hr"
 			end
 		end
 	end)
+
+	Home.AddSwitch("Giao diện Tiếng Việt (100%)", function(v)
+		if kaitunStatus and kaitunStatus.applyUILanguage then
+			kaitunStatus.applyUILanguage(v, uptimeLabel)
+		end
+	end, "misc", "viLanguage")
+
+	if cfg.misc and cfg.misc.viLanguage and kaitunStatus and kaitunStatus.applyUILanguage then
+		task.defer(function() kaitunStatus.applyUILanguage(true, uptimeLabel) end)
+	end
 
 	controls["Stop Everything"] = Home.AddSwitch("Stop Everything", function(stop)
 		if not stop or not threads:Get("Autofarm") then
@@ -67914,6 +68005,423 @@ function kaitunStatus.trackCharacterDeaths()
 	end)
 end
 
+kaitunStatus.notifiedPuffs = kaitunStatus.notifiedPuffs or {}
+kaitunStatus.chaseFieldIdx = kaitunStatus.chaseFieldIdx or 1
+kaitunStatus.lastChaseSwitch = kaitunStatus.lastChaseSwitch or 0
+kaitunStatus.lastSmileyGoo = kaitunStatus.lastSmileyGoo or 0
+
+function kaitunStatus.findHighPollenPos(centerPos, fieldSize, constraints, isPathClearFn)
+	if not cfg.autofarm or not cfg.autofarm.highPollenPriority then return nil end
+	local flowersFolder = workspace:FindFirstChild("Flowers")
+	if not flowersFolder or not centerPos or not fieldSize then return nil end
+
+	local scanOrigin = centerPos
+	local okRoot, root = pcall(getRootPart)
+	if okRoot and root and (root.Position - centerPos).Magnitude < 120 then
+		scanOrigin = root.Position
+	end
+
+	local radius = tonumber(cfg.autofarm.flowerScanRadius) or 40
+	local halfX = fieldSize.X * 0.5
+	local halfZ = fieldSize.Z * 0.5
+	local bestPos, bestScore = nil, -math.huge
+
+	for _, fl in ipairs(flowersFolder:GetChildren()) do
+		if fl:IsA("BasePart") then
+			local fp = fl.Position
+			if math.abs(fp.X - centerPos.X) <= halfX and math.abs(fp.Z - centerPos.Z) <= halfZ and math.abs(fp.Y - centerPos.Y) < 6 then
+				if (fp - scanOrigin).Magnitude <= radius then
+					local blocked = false
+					if constraints then
+						if constraints.range and constraints.origin and (fp - constraints.origin).Magnitude > constraints.range then
+							blocked = true
+						elseif constraints.avoid and isPathClearFn and isPathClearFn(fp, constraints.avoid, true, true) then
+							blocked = true
+						end
+					end
+					if not blocked then
+						local score = fp.Y + (math.random() * 0.15)
+						if score > bestScore then
+							bestScore = score
+							bestPos = Vector3.new(fp.X, centerPos.Y, fp.Z)
+						end
+					end
+				end
+			end
+		end
+	end
+	return bestPos
+end
+
+function kaitunStatus.hasBuffKeyword(keyword)
+	if buffs[keyword] then return true end
+	local ok, gui = pcall(function() return localPlayer.PlayerGui:FindFirstChild("ScreenGui") end)
+	if ok and gui then
+		local tileGrid = gui:FindFirstChild("TileGrid")
+		if tileGrid then
+			for _, tile in ipairs(tileGrid:GetChildren()) do
+				for _, desc in ipairs(tile:GetDescendants()) do
+					if desc:IsA("TextLabel") and string.find(desc.Text or "", keyword, 1, true) then
+						return true
+					end
+				end
+			end
+		end
+	end
+	return false
+end
+
+function kaitunStatus.shouldWaitSmileyBuff(elapsed, maxTime)
+	local mode = cfg.autofarm and cfg.autofarm.smileyBuffWait or "None"
+	if mode == "None" or not mode then return false end
+	if maxTime and (maxTime - elapsed) <= 2.5 then return false end
+	local hasPop = buffs["Pop Star Aura"] or buffs["Tidal Surge"] or kaitunStatus.hasBuffKeyword("Pop Star")
+	local hasInspire = buffs.Inspire or kaitunStatus.hasBuffKeyword("Inspire")
+	if mode == "Pop" then return not hasPop end
+	if mode == "Inspire" then return not hasInspire end
+	if mode == "Both" then return not (hasPop and hasInspire) end
+	return false
+end
+
+function kaitunStatus.handleSmileyEnhancements()
+	if cfg.autofarm and cfg.autofarm.smileyGoo then
+		local now = os.clock()
+		if now - (kaitunStatus.lastSmileyGoo or 0) >= 2.5 and not buffs.UnlimitedGumdrops then
+			kaitunStatus.lastSmileyGoo = now
+			pcall(function() inventory:Use("Gumdrops") end)
+		end
+	end
+end
+
+local puffRarityRank = { Common = 1, Rare = 2, Epic = 3, Legendary = 4, Mythic = 5 }
+function kaitunStatus.puffMeetsRarity(puffRarity, minRarity)
+	local r = puffRarityRank[puffRarity] or 1
+	local m = puffRarityRank[minRarity or "Common"] or 1
+	return r >= m
+end
+
+local zone15Fields = { "Rose Field", "Pine Tree Forest", "Cactus Field", "Pumpkin Patch" }
+function kaitunStatus.getChasePriorityField()
+	if not cfg.puffshrooms or not cfg.puffshrooms.chase15Zone then return nil end
+	local switchTime = tonumber(cfg.puffshrooms.chaseSwitchTime) or 60
+	local now = os.clock()
+	if switchTime > 0 and (now - (kaitunStatus.lastChaseSwitch or 0)) >= switchTime then
+		kaitunStatus.lastChaseSwitch = now
+		kaitunStatus.chaseFieldIdx = (kaitunStatus.chaseFieldIdx % #zone15Fields) + 1
+	end
+	if cfg.puffshrooms.chasePriorityField and cfg.puffshrooms.chasePriorityField ~= "" and kaitunStatus.chaseFieldIdx == 1 then
+		return cfg.puffshrooms.chasePriorityField
+	end
+	return zone15Fields[kaitunStatus.chaseFieldIdx] or cfg.puffshrooms.chasePriorityField
+end
+
+function kaitunStatus.notifyRarePuff(puffObj, puffRarity, puffLevel, fieldName)
+	if (puffRarity == "Legendary" or puffRarity == "Mythic") and not kaitunStatus.notifiedPuffs[puffObj] then
+		kaitunStatus.notifiedPuffs[puffObj] = true
+		logger.log("[PUFFSHROOM ALERT]", puffRarity, "Puffshroom (Lvl " .. tostring(puffLevel) .. ") spawned in", tostring(fieldName))
+		if cfg.webhook and cfg.webhook.enabled and kaitunStatus.trackRareDropWebhook then
+			kaitunStatus.trackRareDropWebhook(puffRarity .. " Puffshroom Lvl " .. tostring(puffLevel), tostring(fieldName))
+		end
+	end
+end
+
+kaitunStatus.origUITexts = kaitunStatus.origUITexts or {}
+kaitunStatus.viDict = {
+	["Home"] = "Trang chủ",
+	["Farming"] = "Farm Phấn",
+	["Autofarm"] = "Tự động Farm",
+	["Combat"] = "Chiến đấu",
+	["Quests"] = "Nhiệm vụ",
+	["Planters"] = "Chậu trồng",
+	["Toys"] = "Đồ chơi",
+	["Progression"] = "Tiến trình",
+	["Puffshrooms"] = "Nấm Puff",
+	["Sprouts"] = "Mầm Sprout",
+	["Robo Bear"] = "Robo Bear",
+	["Settings"] = "Cài đặt",
+	["Webhook"] = "Webhook",
+	["Misc"] = "Khác",
+	["Stop Everything"] = "Dừng tất cả",
+	["Enable Autofarm"] = "Bật Tự động Farm",
+	["Field"] = "Bãi hoa",
+	["Auto Sprinklers"] = "Tự đặt Sprinkler",
+	["Farm Petals"] = "Nhặt Cánh hoa",
+	["Farm Bubbles"] = "Nổ Bong bóng",
+	["Farm Coconuts"] = "Nhặt Dừa",
+	["Farm Combo Coconuts"] = "Nhặt Dừa Combo",
+	["Maximum Combo Amount"] = "Số Combo tối đa",
+	["Change Field During Combo (Alt)"] = "Đổi bãi khi Combo (Alt)",
+	["Farm Duped Tokens"] = "Nhặt Token nhân bản",
+	["Smiley Token Wait Duration (secs)"] = "Thời gian chờ Smiley (giây)",
+	["High-Pollen Flower Priority"] = "Ưu tiên cụm hoa nhiều phấn",
+	["Flower Scan Radius"] = "Bán kính quét hoa",
+	["Drop Goo Under Smiley"] = "Rải Goo dưới Smiley",
+	["Smiley Buff Wait"] = "Chờ Buff trước Smiley",
+	["Farm Fires"] = "Chạm Lửa",
+	["Farm Fireflies"] = "Bắt Đom đóm",
+	["Farm Fuzz Bombs"] = "Nhặt Fuzz Bomb",
+	["Farm Leaves"] = "Nhặt Lá",
+	["Farm Puffshrooms"] = "Farm Nấm Puff",
+	["High Level Priority"] = "Ưu tiên Level cao",
+	["Maintain 100x Blessing"] = "Giữ 100x Blessing",
+	["Minimum Level"] = "Level tối thiểu",
+	["Maximum Level"] = "Level tối đa",
+	["Minimum Time (seconds)"] = "Thời gian tối thiểu (giây)",
+	["Minimum Rarity"] = "Độ hiếm tối thiểu",
+	["Allowed Fields"] = "Bãi cho phép",
+	["Priority Fields"] = "Bãi ưu tiên",
+	["Chase to 15-Bee Zone"] = "Đuổi Nấm về khu 15 Ong",
+	["Chase Priority Field"] = "Bãi ưu tiên khi đuổi",
+	["Chase Switch Timer (secs)"] = "Hẹn giờ đổi bãi (giây)",
+	["Ignore Everything for Puff"] = "Bỏ qua mọi thứ để cày Puff",
+	["Ignore Everything by Rarity"] = "Bỏ qua theo độ hiếm",
+	["Highlight Rare Tokens"] = "Làm nổi bật Token hiếm",
+	["Auto Progression"] = "Tự động Tiến trình",
+	["Show Blender Messages"] = "Hiện thông báo Blender",
+	["Material Burst Mode"] = "Chế độ Bứt tốc Nguyên liệu",
+	["Import Route"] = "Nhập Lộ trình",
+	["Export Route"] = "Xuất Lộ trình",
+	["Reset Route"] = "Đặt lại Lộ trình",
+	["Auto RBC"] = "Tự động RBC",
+	["Preset"] = "Cấu hình màu",
+	["Drives To Buy"] = "Drive cần mua",
+	["Drives To Use"] = "Drive sẽ dùng",
+	["Use Drives On Rounds"] = "Dùng Drive ở Round",
+	["Quit After Round"] = "Thoát sau Round",
+	["Disable RBC After Round"] = "Tắt RBC sau Round",
+	["Maximum Round"] = "Round tối đa",
+	["Auto Buy Robo Pass"] = "Tự mua Robo Pass",
+	["Maintain 10x Precision"] = "Giữ 10x Precision",
+	["Reroll Bees For Digital"] = "Reroll Ong lấy Digital",
+	["Kill Gold Cogmowers"] = "Diệt Gold Cogmower",
+	["Track Mobs"] = "Theo dõi Quái",
+	["Auto Use Materials"] = "Tự dùng Nguyên liệu",
+	["Retreat on Low HP"] = "Rút lui khi máu thấp",
+	["Avoid Mob Clusters"] = "Tránh cụm đông quái",
+	["Best Blue Field"] = "Bãi Xanh tốt nhất",
+	["Best Red Field"] = "Bãi Đỏ tốt nhất",
+	["Best White Field"] = "Bãi Trắng tốt nhất",
+	["Goo Method"] = "Cách rải Goo",
+	["Auto Homepage"] = "Tự mở Trang chủ",
+	["Choose Highest Cog Quest"] = "Chọn Quest nhiều Cog nhất",
+	["Allow Convert For Cogs"] = "Cho phép Convert lấy Cog",
+	["Reroll If Hive Color Not Met"] = "Reroll nếu sai màu Hive",
+	["Round Quest Priority (R20-21)"] = "Ưu tiên Quest/Bãi theo Round (R20-21)",
+	["Optimize Round 25"] = "Tối ưu Round 25 hằng ngày",
+	["I Have Fuzzy Alt"] = "Tôi có acc phụ Fuzzy",
+	["Buy Cog Upgrades"] = "Mua nâng cấp Cog",
+	["Auto Buy Upgrades"] = "Tự mua Nâng cấp",
+	["Smart Cog Buy"] = "Mua nâng cấp Cog thông minh",
+	["Reroll After Buying"] = "Reroll sau khi mua",
+	["Bosses"] = "Boss",
+	["Monsters"] = "Quái thường",
+	["Hive"] = "Tổ ong",
+	["Convert"] = "Đổi mật",
+	["Boosters"] = "Máy Boost",
+	["Dispensers"] = "Máy phát quà",
+	["Badges"] = "Huy hiệu",
+}
+kaitunStatus.viPrefixes = {
+	{ en = "Uptime: ", vi = "Thời gian chạy: " },
+	{ en = "Server Uptime: ", vi = "Server chạy: " },
+	{ en = "Session Honey: ", vi = "Mật phiên này: " },
+	{ en = "Honey per Hour: ", vi = "Mật mỗi giờ: " },
+	{ en = "Drives/hr: ", vi = "Drive/giờ: " },
+	{ en = "Digital Drives: ", vi = "Drive đã cho Digital: " },
+	{ en = "Next item: ", vi = "Mục tiếp theo: " },
+	{ en = "Next hive slot: ", vi = "Ô ong tiếp theo: " },
+	{ en = "Status: ", vi = "Trạng thái: " },
+}
+
+function kaitunStatus.translateLabelObject(obj, isVI)
+	if not obj or not (obj:IsA("TextLabel") or obj:IsA("TextButton")) then return end
+	local txt = obj.Text
+	if not txt or txt == "" then return end
+	if not kaitunStatus.origUITexts[obj] then
+		local isAlreadyVI = false
+		for _, p in ipairs(kaitunStatus.viPrefixes) do
+			if string.sub(txt, 1, #p.vi) == p.vi then isAlreadyVI = true; break end
+		end
+		if not isAlreadyVI then
+			kaitunStatus.origUITexts[obj] = txt
+		end
+	end
+	local orig = kaitunStatus.origUITexts[obj] or txt
+	if not isVI then
+		if kaitunStatus.origUITexts[obj] then
+			obj.Text = kaitunStatus.origUITexts[obj]
+		end
+		return
+	end
+	if kaitunStatus.viDict[orig] then
+		obj.Text = kaitunStatus.viDict[orig]
+		return
+	end
+	for _, p in ipairs(kaitunStatus.viPrefixes) do
+		if string.sub(orig, 1, #p.en) == p.en then
+			obj.Text = p.vi .. string.sub(orig, #p.en + 1)
+			return
+		end
+	end
+end
+
+function kaitunStatus.applyUILanguage(isVI, anchorObj)
+	pcall(function()
+		local rootGui = kaitunStatus.uiScreenGui
+		if not rootGui and anchorObj and anchorObj.FindFirstAncestorOfClass then
+			rootGui = anchorObj:FindFirstAncestorOfClass("ScreenGui")
+			kaitunStatus.uiScreenGui = rootGui
+		end
+		if not rootGui then return end
+		for _, d in ipairs(rootGui:GetDescendants()) do
+			kaitunStatus.translateLabelObject(d, isVI)
+		end
+		if not kaitunStatus.viHooked then
+			kaitunStatus.viHooked = true
+			rootGui.DescendantAdded:Connect(function(d)
+				if cfg.misc and cfg.misc.viLanguage then
+					task.defer(function() kaitunStatus.translateLabelObject(d, true) end)
+				end
+			end)
+		end
+	end)
+end
+
+function kaitunStatus.getDriveStats()
+	local invTotal, fedTotal = 0, 0
+	pcall(function()
+		for _, dn in ipairs({ "Red Drive", "Blue Drive", "White Drive", "Glitched Drive" }) do
+			invTotal += (inventory and inventory.Get and inventory:Get(dn, true) or 0)
+		end
+	end)
+	pcall(function()
+		local counts = gameApi:Cache({ "MiscInfo", "DBDrives", "Counts" })
+		if type(counts) == "table" then
+			for _, v in pairs(counts) do
+				fedTotal += (tonumber(v) or 0)
+			end
+		end
+	end)
+	local combined = invTotal + fedTotal
+	if not kaitunStatus.startCombinedDrives then
+		kaitunStatus.startCombinedDrives = combined
+	end
+	return math.max(0, combined - kaitunStatus.startCombinedDrives), fedTotal
+end
+
+function kaitunStatus.scoreRBCQuest(tasks, roundNum)
+	local delta = 0
+	local preset = string.lower(cfg.rbc and cfg.rbc.preset or "Blue")
+	local isPrioRound = cfg.rbc and cfg.rbc.roundQuestPrio and roundNum and (roundNum >= 20 and roundNum <= 21)
+	local isR25 = cfg.rbc and cfg.rbc.optRound25 and roundNum == 25
+	for _, t in ipairs(tasks or {}) do
+		local tl = string.lower(tostring(t))
+		if isPrioRound then
+			if string.find(tl, preset, 1, true) then
+				delta += 12
+			elseif string.find(tl, "convert", 1, true) then
+				delta -= 30
+			elseif (preset == "blue" and string.find(tl, "red", 1, true)) or (preset == "red" and string.find(tl, "blue", 1, true)) then
+				delta -= 20
+			end
+		end
+		if isR25 then
+			if string.find(tl, "pollen", 1, true) or string.find(tl, "honey", 1, true) or string.find(tl, "goo", 1, true) then
+				delta += 10
+			elseif string.find(tl, "convert", 1, true) then
+				delta -= 20
+			end
+		end
+		if cfg.rbc and cfg.rbc.hasFuzzyAlt and string.find(tl, "pollen", 1, true) then
+			delta += 6
+		end
+	end
+	return delta
+end
+
+function kaitunStatus.shouldUseRBCDriveThisRound(roundNum)
+	if not cfg.rbc then return true end
+	if cfg.rbc.optRound25 and roundNum == 25 then return true end
+	local spec = tostring(cfg.rbc.useDriveRounds or "")
+	if spec == "" or string.match(spec, "^%s*$") then return true end
+	for numStr in string.gmatch(spec, "%d+") do
+		if tonumber(numStr) == roundNum then
+			return true
+		end
+	end
+	return false
+end
+
+function kaitunStatus.isSmartCogUpgrade(titleText)
+	if not cfg.rbc or not cfg.rbc.smartCogBuy or not titleText then return false end
+	local tl = string.lower(tostring(titleText))
+	local preset = string.lower(cfg.rbc.preset or "Blue")
+	if string.find(tl, "dynamo", 1, true) or string.find(tl, "sharpen", 1, true) or string.find(tl, "iterate", 1, true) or string.find(tl, "credit", 1, true) or string.find(tl, "botnet", 1, true) then
+		return true
+	end
+	if string.find(tl, "overfit", 1, true) and string.find(tl, preset, 1, true) then
+		return true
+	end
+	return false
+end
+
+function kaitunStatus.applySmartRBCCombat(avoidMap, fieldName, farmStepFn, walkToFn, getHumFn, getRootFn, fieldsTbl)
+	if cfg.rbc and cfg.rbc.avoidMobClusters and type(avoidMap) == "table" then
+		local pts = {}
+		for pos, rad in pairs(avoidMap) do
+			if typeof(pos) == "Vector3" then
+				avoidMap[pos] = math.max(rad, 26)
+				table.insert(pts, pos)
+			end
+		end
+		for i = 1, #pts do
+			for j = i + 1, #pts do
+				if (pts[i] - pts[j]).Magnitude <= 28 then
+					avoidMap[(pts[i] + pts[j]) * 0.5] = 34
+				end
+			end
+		end
+	end
+
+	if cfg.rbc and cfg.rbc.retreatLowHP and getHumFn and getRootFn and fieldsTbl then
+		local okH, hum = pcall(getHumFn)
+		local okR, root = pcall(getRootFn)
+		if okH and okR and hum and root and hum.MaxHealth > 0 and (hum.Health / hum.MaxHealth) < 0.35 then
+			local fObj = fieldsTbl[fieldName]
+			if fObj and fObj:IsA("BasePart") then
+				local center = fObj.Position
+				local halfX = fObj.Size.X * 0.45
+				local halfZ = fObj.Size.Z * 0.45
+				local corners = {
+					center + Vector3.new(halfX, 0, halfZ),
+					center + Vector3.new(-halfX, 0, halfZ),
+					center + Vector3.new(halfX, 0, -halfZ),
+					center + Vector3.new(-halfX, 0, -halfZ),
+				}
+				local bestSafe, bestMinDist = nil, -1
+				for _, cPos in ipairs(corners) do
+					local minD = 999
+					for threatPos in pairs(avoidMap or {}) do
+						if typeof(threatPos) == "Vector3" then
+							minD = math.min(minD, (cPos - threatPos).Magnitude)
+						end
+					end
+					if minD > bestMinDist then
+						bestMinDist = minD
+						bestSafe = cPos
+					end
+				end
+				if bestSafe and walkToFn then
+					pcall(walkToFn, bestSafe, true, 4)
+					task.wait(0.25)
+					return true
+				end
+			end
+		end
+	end
+	return false
+end
+
 function kaitunStatus.progressWatchdog(stats, avgLevel)
 	local pivotReason = nil
 	if not cfg.kaitun.aiBrainEnabled or not cfg.kaitun.progressWatchdog then return nil end
@@ -68168,6 +68676,176 @@ function kaitunStatus.applyVialAndPlanterBrain(stats, effectiveBees, lookahead, 
 	end)
 end
 
+function kaitunStatus.autoHatchEventBees(stats, slotList, tpl)
+	if not cfg.kaitun.aiBrainEnabled or not cfg.kaitun.autoHatchEvents then return false end
+	local eggs = stats and stats.Eggs
+	if type(eggs) ~= "table" then return false end
+	local evEggs = { "PhotonBee", "CobaltBee", "CrimsonBee", "FestiveBee", "GummyBee", "ViciousBee", "BearBee", "WindyBee", "DigitalBee", "PuppyBee" }
+	local toHatch, shortName = nil, nil
+	for _, k in ipairs(evEggs) do
+		if (tonumber(eggs[k]) or 0) >= 1 then
+			toHatch = k
+			shortName = string.gsub(k, "Bee$", "")
+			break
+		end
+	end
+	if not toHatch then return false end
+
+	-- Check if already in hive
+	for _, s in ipairs(slotList) do
+		if s.type == shortName then return false end
+	end
+
+	-- Find empty unlocked cell OR lowest-level non-gifted, non-event, non-mythic slot (preferring off-color)
+	local targetX, targetY = nil, nil
+	local comb = stats.Honeycomb or {}
+	for x = 1, 5 do
+		for y = 1, 10 do
+			local col = comb["x" .. x]
+			if (not col or not col["y" .. y]) and state.hive and state.hive.Cells and state.hive.Cells:FindFirstChild("C" .. x .. "," .. y) and not state.hive.Cells["C" .. x .. "," .. y].CellLocked.Value then
+				targetX, targetY = x, y
+				break
+			end
+		end
+		if targetX then break end
+	end
+	if not targetX then
+		local bestCand = nil
+		local targetColor = tpl and tpl.color or "Blue"
+		for _, s in ipairs(slotList) do
+			if not s.gifted and not EVENT_BEES_PROTECTED[s.type] and not MYTHIC_BEES_SET[s.type] then
+				local score = -(s.level or 1)
+				if (tpl and tpl.bees and (tpl.bees[s.type] or 0) == 0) then score = score + 20 end
+				if not bestCand or score > bestCand.s then
+					bestCand = { x = s.x, y = s.y, s = score }
+				end
+			end
+		end
+		if bestCand then targetX, targetY = bestCand.x, bestCand.y end
+	end
+	if not targetX then return false end
+
+	local hatched = false
+	pcall(function()
+		if distanceTo(localPlayer.SpawnPos.Value.Position, true) > 9 then
+			goTo(localPlayer.SpawnPos.Value.Position, "Hive")
+			task.wait(0.4)
+		end
+		local rem, ok, newComb, newDisc = gameApi:Event("ConstructHiveCellFromEgg", targetX, targetY, toHatch, 1, false)
+		if ok and type(newComb) == "table" then
+			gameApi:CacheSet({ "Eggs", toHatch }, rem)
+			gameApi:CacheSet("Honeycomb", newComb)
+			gameApi:CacheSet("DiscoveredBees", newDisc)
+			kaitunStatus.lastAction = string.format("Auto Hatched Event Bee %s at (%d,%d)", shortName, targetX, targetY)
+			logger.log("[Kaitun Brain]", kaitunStatus.lastAction)
+			hatched = true
+		end
+	end)
+	return hatched
+end
+
+function kaitunStatus.trackRareDropWebhook(stats)
+	if not cfg.kaitun.aiBrainEnabled or not cfg.kaitun.rareDropWebhook then return end
+	if not (stats and type(stats.Eggs) == "table") then return end
+	local trackedRares = { "Diamond", "Star", "Mythic", "StarTreat", "SuperSmoothie", "Turpentine", "CausticWax" }
+	if not kaitunStatus.lastRareCounts then
+		kaitunStatus.lastRareCounts = {}
+		for _, k in ipairs(trackedRares) do
+			kaitunStatus.lastRareCounts[k] = tonumber(stats.Eggs[k]) or 0
+		end
+		return
+	end
+	for _, k in ipairs(trackedRares) do
+		local cur = tonumber(stats.Eggs[k]) or 0
+		local prev = kaitunStatus.lastRareCounts[k] or 0
+		if cur > prev then
+			local delta = cur - prev
+			local src = tostring(state.status or cfg.autofarm.field1 or "Unknown")
+			local msg = string.format("🎁 Rare Drop: **+%d %s** (Total: %d)\nSource/Context: `%s`", delta, k, cur, src)
+			logger.log("[Rare Drop]", string.format("+%d %s (%s)", delta, k, src))
+			if cfg.webhook and cfg.webhook.enabled and cfg.webhook.url ~= "" and discord and discord.Send then
+				pcall(discord.Send, "Atlas Kaitun Rare Drop", msg)
+			end
+		end
+		kaitunStatus.lastRareCounts[k] = cur
+	end
+end
+
+function kaitunStatus.applyExtraDiscordFeatures(stats, effectiveBees, lookahead, activeTemplateName)
+	pcall(function()
+		-- Adaptive Speed Ceiling (prevent Red Hive / Haste high-speed server kicks)
+		if cfg.kaitun.adaptiveSpeedCap and not state.hopRareModeActive and type(cfg.vars) == "table" then
+			local tpl = GUIDE_HIVE_TEMPLATES[activeTemplateName or ""]
+			local maxSafe = (tpl and tpl.color == "Red") and 75 or 85
+			if (cfg.vars.walkspeed or 0) > maxSafe and (cfg.vars.walkspeed or 0) < 130 then
+				cfg.vars.walkspeed = maxSafe
+			end
+			if (cfg.vars.smartwalkspeed2 or 0) > maxSafe and (cfg.vars.smartwalkspeed2 or 0) < 130 then
+				cfg.vars.smartwalkspeed2 = maxSafe
+			end
+		end
+
+		-- Glue Planter Override (Candy Planter @ Stump / Satisfying priority when missing Glue)
+		local missingMap = (lookahead and lookahead.missingMatMap) or state.kaitunMissingMaterials or {}
+		if cfg.kaitun.gluePlanterOverride and (missingMap.Glue or (state.consoleMissingMaterials and state.consoleMissingMaterials.Glue)) and cfg.planters and type(cfg.planters.nectar) == "table" then
+			cfg.planters.nectar.satisfying = true
+			cfg.planters.nectar.satisfyingp = 1
+		end
+
+		-- Auto Use Cloud Vial when >= 9/10 to avoid wasting Windy drops
+		if cfg.kaitun.autoUseCloudVial and stats and stats.Eggs and (tonumber(stats.Eggs.CloudVial) or 0) >= 9 then
+			local now = os.clock()
+			if (now - (kaitunStatus.lastCloudVialUse or 0)) >= 180 and getFieldAt and getRootPart and getFieldAt(getRootPart().Position) then
+				kaitunStatus.lastCloudVialUse = now
+				pcall(function() gameApi:Event("PlayerActivesCommand", { Name = "Cloud Vial" }) end)
+				kaitunStatus.lastAction = "Used Cloud Vial (9+/10 anti-cap)"
+			end
+		end
+
+		-- Smart Night Fireflies (when MoonCharm/Glitter reserved)
+		if cfg.kaitun.smartNightFireflies and cfg.autofarm then
+			local isNight = Lighting and (Lighting.ClockTime >= 19 or Lighting.ClockTime <= 5)
+			local res = (lookahead and lookahead.reserved) or {}
+			local needMoon = (res.MoonCharm or 0) > 0 or (res.Glitter or 0) > 0
+			if isNight and needMoon then
+				cfg.autofarm.farmfireflies = true
+				kaitunStatus.nightFireflyAuto = true
+			elseif kaitunStatus.nightFireflyAuto and not isNight then
+				cfg.autofarm.farmfireflies = false
+				kaitunStatus.nightFireflyAuto = nil
+			end
+		end
+
+		-- Dedicated Material Burst Mode (from matfarm.json)
+		if cfg.kaitun.materialBurstMode then
+			kaitunStatus.wasMaterialBurst = true
+			cfg.autofarm.enabled = false
+			if cfg.convert then
+				cfg.convert.convertHoney = false
+				cfg.convert.convertHiveBalloon = false
+			end
+			if cfg.sprouts then cfg.sprouts.enabled = true; cfg.sprouts.collect = true end
+			if cfg.puffshrooms then cfg.puffshrooms.enabled = true end
+			if cfg.combat then
+				cfg.combat.killmondochick = (effectiveBees >= 25)
+				cfg.combat.killvicious = (effectiveBees >= 15)
+				cfg.combat.killwindy = (effectiveBees >= 25)
+				cfg.combat.killkingbeetle = true
+				cfg.combat.killLadybug = true
+				cfg.combat.killRhinoBeetle = true
+				cfg.combat.killSpider = (effectiveBees >= 5)
+				cfg.combat.killMantis = (effectiveBees >= 10)
+				cfg.combat.killScorpion = (effectiveBees >= 10)
+				cfg.combat.killWerewolf = (effectiveBees >= 15)
+			end
+		elseif kaitunStatus.wasMaterialBurst then
+			kaitunStatus.wasMaterialBurst = nil
+			cfg.autofarm.enabled = true
+			if cfg.convert then cfg.convert.convertHoney = true end
+		end
+	end)
+end
+
 local function runKaitunCycle()
 	if not cfg.kaitun.enabled then return end
 
@@ -68215,6 +68893,7 @@ local function runKaitunCycle()
 		-- Sync all progression configs dynamically (Movement, Toys, Dispensers, MemoryMatch, Boosters, Convert, Combat)
 		kaitunSyncAllConfigs(effectiveBees, avgLevel, honey, hasBuoyant, stats)
 		kaitunStatus.applySmartConsumableGuard(stats, lookahead)
+		kaitunStatus.trackRareDropWebhook(stats)
 		if hasBuoyant and cfg.convert then
 			cfg.convert.convert6xBubbleBloat = true
 		end
@@ -68398,7 +69077,7 @@ local function runKaitunCycle()
 			end
 			if hasEmptyHiveSlot then break end
 		end
-		if cfg.kaitun.autoSlots and not reserveMode and not hasEmptyHiveSlot and state.bees >= 25 and beeCount < 50 and (not state.lastSlotAttempt or os.clock() - state.lastSlotAttempt > 30) then
+		if cfg.kaitun.autoSlots and (not reserveMode or (cfg.kaitun.beesFirstBefore35 and effectiveBees < 35)) and not hasEmptyHiveSlot and state.bees >= 25 and beeCount < 50 and (not state.lastSlotAttempt or os.clock() - state.lastSlotAttempt > 30) then
 			local slotPkg = { Category = "HiveSlot", Amount = 1 }
 			local okCost, costData = pcall(function() return secureCall(gameApi.ItemPackages.GetCost, slotPkg, stats) end)
 			local slotCost = okCost and type(costData) == "table" and costData.Amount or 25000000000
@@ -68474,11 +69153,13 @@ local function runKaitunCycle()
 			end
 		end
 
-		-- Run Hive Placement (#9), Auto Translator, Early Mixed Hive Builder (#3), Planter Vial Brain (#14), & Self-Heal (#10)
+		-- Run Hive Placement (#9), Auto Translator, Early Mixed Hive Builder (#3), Planter Vial Brain (#14), Self-Heal (#10), Auto Hatch Events, & Discord Extras
 		kaitunStatus.optimizeTabbyPlacement(stats, currentSlotList)
+		kaitunStatus.autoHatchEventBees(stats, currentSlotList, targetTpl)
 		kaitunStatus.autoGiveTranslator(stats, effectiveBees)
 		kaitunStatus.buildEarlyMixedHive(comb, currentSlotList, effectiveBees, spendableHoney)
 		kaitunStatus.applyVialAndPlanterBrain(stats, effectiveBees, lookahead, activeTemplateName)
+		kaitunStatus.applyExtraDiscordFeatures(stats, effectiveBees, lookahead, activeTemplateName)
 		local healNote = kaitunStatus.selfHealHPH(stats, hph, activeTemplateName)
 
 		-- Situational Field Selection (Overlap Quests > Near Badge > Missing Materials > Stage Fallback)
@@ -69203,6 +69884,12 @@ do
 				end, "autofarm", "farmdupedtokens")
 
 				farmFolder.AddSlider("Smiley Token Wait Duration (secs)", nil, 0, 8, "autofarm", "smileytime", { Left = true })
+				do
+					farmFolder.AddSwitch("High-Pollen Flower Priority", nil, "autofarm", "highPollenPriority")
+					farmFolder.AddSlider("Flower Scan Radius", nil, 15, 80, "autofarm", "flowerScanRadius", { Left = true })
+					farmFolder.AddSwitch("Drop Goo Under Smiley", nil, "autofarm", "smileyGoo")
+					farmFolder.AddDropdown("Smiley Buff Wait", { "None", "Pop", "Inspire", "Both" }, nil, nil, "autofarm", "smileyBuffWait")
+				end
 
 				farmFolder.AddSwitch("Farm Fires", function(n)
 					watchFlames(n)
@@ -69620,9 +70307,17 @@ which bees and get all 3 targets if
 			Puffshrooms.AddSlider("Minimum Level", nil, 1, 30, "puffshrooms", "min", { Left = true })
 			Puffshrooms.AddSlider("Maximum Level", nil, 1, 30, "puffshrooms", "max", { Left = true })
 			Puffshrooms.AddSlider("Minimum Time (seconds)", nil, 1, 60, "puffshrooms", "mintime", { Left = true })
-			Puffshrooms.AddDropdown("Minimum Rarity", { "Common", "Rare", "Epic" }, nil, nil, "puffshrooms", "rarity")
+			Puffshrooms.AddDropdown("Minimum Rarity", { "Common", "Rare", "Epic", "Legendary", "Mythic" }, nil, nil, "puffshrooms", "rarity")
 			Puffshrooms.AddDropdown("Allowed Fields", availableFields, true, nil, "puffshrooms", "blacklistedfields", { Field = true, Multiple = true, Blacklist = true })
 			Puffshrooms.AddDropdown("Priority Fields", availableFields, true, nil, "puffshrooms", "priorityfields", { Field = true, Multiple = true })
+			do
+				Puffshrooms.AddSwitch("Chase to 15-Bee Zone", nil, "puffshrooms", "chase15Zone")
+				Puffshrooms.AddDropdown("Chase Priority Field", { "Rose Field", "Pine Tree Forest", "Cactus Field", "Pumpkin Patch" }, nil, nil, "puffshrooms", "chasePriorityField")
+				Puffshrooms.AddSlider("Chase Switch Timer (secs)", nil, 15, 180, "puffshrooms", "chaseSwitchTime", { Left = true })
+				Puffshrooms.AddSwitch("Ignore Everything for Puff", nil, "puffshrooms", "ignoreEverything")
+				Puffshrooms.AddSwitch("Ignore Everything by Rarity", nil, "puffshrooms", "ignoreByRarity")
+				Puffshrooms.AddSwitch("Highlight Rare Tokens", nil, "puffshrooms", "highlightRareTokens")
+			end
 			followFolder.AddLabel("This will not work if hide other players is enabled")
 			followFolder.AddDropdown("Follow Player", "Players", nil, nil, "misc", "follow", { Start = "None" })
 			followFolder.AddDropdown("Allowed Fields", availableFields, true, nil, "misc", "followfieldblacklist", { Field = true, Multiple = true, Blacklist = true })
@@ -70589,6 +71284,7 @@ which bees and get all 3 targets if
 			controls["Hive Slot"] = Progression.AddLabel("Next hive slot: 0?")
 			controls["Auto Progression"] = Progression.AddSwitch("Auto Progression", nil, "toys", "prog")
 			Progression.AddSwitch("Show Blender Messages", nil, "toys", "progblender")
+			Progression.AddSwitch("Material Burst Mode", nil, "kaitun", "materialBurstMode")
 
 			Progression.AddTextBox("Import Route", function(routeText)
 				if routeText == "" or not string.find(routeText, "{") or not string.find(routeText, "}") then
@@ -71129,6 +71825,9 @@ which bees and get all 3 targets if
 				end
 
 				rbcFolder.AddDropdown("Drives To Use", { "Blue", "Red", "White", "Glitched" }, nil, nil, "rbc", "usedrives", { Multiple = true })
+				rbcFolder.AddTextBox("Use Drives On Rounds", nil, "rbc", "useDriveRounds", { Size = 120 })
+				rbcFolder.AddSwitch("Retreat on Low HP", nil, "rbc", "retreatLowHP")
+				rbcFolder.AddSwitch("Avoid Mob Clusters", nil, "rbc", "avoidMobClusters")
 				rbcFolder.AddSwitch("Quit After Round", nil, "rbc", "stoproundend")
 				rbcFolder.AddSwitch("Disable RBC After Round", nil, "rbc", "disableroundend", { Tooltip = "This is useful for when you want to do\nthe next round manually" })
 				rbcFolder.AddSlider("Maximum Round", nil, 4, 25, "rbc", "maxround", { Left = true })
@@ -71201,9 +71900,15 @@ more accurate dodging]],
 				rbcQuestFolder.AddSlider("Maximum Round For Cog Quest", nil, 1, 15, "rbc", "highestcogmax", { Left = true })
 				rbcQuestFolder.AddSwitch("Reroll If Hive Color Not Met", nil, "rbc", "rerollquests")
 				rbcQuestFolder.AddSlider("Minimum Round For Reroll", nil, 4, 25, "rbc", "rerollmin", { Left = true })
+				do
+					rbcQuestFolder.AddSwitch("Round Quest Priority (R20-21)", nil, "rbc", "roundQuestPrio")
+					rbcQuestFolder.AddSwitch("Optimize Round 25", nil, "rbc", "optRound25")
+					rbcQuestFolder.AddSwitch("I Have Fuzzy Alt", nil, "rbc", "hasFuzzyAlt")
+				end
 				rbcQuestFolder.Toggle(true, true)
 				rbcUpgradeFolder.AddSwitch("Buy Cog Upgrades", nil, "rbc", "cogupgrades")
 				controls["Auto Buy Upgrades"] = rbcUpgradeFolder.AddSwitch("Auto Buy Upgrades", nil, "rbc", "upgradesenabled")
+				rbcUpgradeFolder.AddSwitch("Smart Cog Buy", nil, "rbc", "smartCogBuy")
 				rbcUpgradeFolder.AddSwitch("Reroll After Buying", nil, "rbc", "rerollupgrades")
 				rbcUpgradeFolder.AddSlider("Maximum Rerolls", nil, 0, 5, "rbc", "rerollupgmax", { Left = true })
 
